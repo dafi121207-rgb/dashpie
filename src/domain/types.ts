@@ -90,7 +90,7 @@ export interface SyncMutation {
   operation: SyncOperation;
   baseVersion: number;
   payloadJson: string;
-  status: 'pending' | 'syncing' | 'synced' | 'conflict' | 'error';
+  status: 'pending' | 'syncing' | 'synced' | 'conflict' | 'error' | 'superseded';
   retryCount: number;
   errorMessage: string | null;
   createdAt: string;
