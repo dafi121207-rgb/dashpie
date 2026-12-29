@@ -4,6 +4,7 @@ import Dexie from 'dexie';
 import { DashpieDB, ensureWorkspaceSeeded } from '../repositories/db';
 import { WorkspaceRepository } from '../repositories/workspaceRepository';
 import { SyncConflictRepository } from '../repositories/syncConflictRepository';
+import { CloudSyncAdapter } from '../services/cloudSync';
 
 function makeName() {
   return `dashpie-conflict-test-${crypto.randomUUID()}`;
