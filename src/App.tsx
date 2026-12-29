@@ -24,7 +24,7 @@ import type {
   WorkspaceSnapshot,
 } from './domain/types';
 import { deriveSyncStatus } from './services/syncAdapter';
-import { workspaceService } from './services/workspaceService';
+import { syncAdapter, workspaceService } from './services/workspaceService';
 
 function WorkspaceApp() {
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
