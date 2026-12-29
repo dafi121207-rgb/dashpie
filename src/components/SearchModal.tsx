@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { CheckSquare, FileText, FolderKanban, Search, X } from 'lucide-react';
 import { searchWorkspace, type SearchResult } from '../domain/search';
 import type { Note, Project, Task } from '../domain/types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 export function SearchModal({
   open,
@@ -20,13 +21,7 @@ export function SearchModal({
 }) {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (open) {
-      setQuery('');
-      setTimeout(() => inputRef.current?.focus(), 0);
-    }
-  }, [open]);
+  const dialogRef = useDialogFocus<HTMLDivElement>(open, inputRef);
 
   const results = useMemo(
     () => searchWorkspace(query, { projects, tasks, notes }),
@@ -45,7 +40,7 @@ export function SearchModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-panel modal-search">
+      <div ref={dialogRef} className="modal-panel modal-search" tabIndex={-1}>
         <div className="search-modal-input-row">
           <Search size={18} className="muted-text" aria-hidden="true" />
           <label htmlFor="global-search-input" className="sr-only">
@@ -72,7 +67,7 @@ export function SearchModal({
           </button>
         </div>
 
-        <div className="search-results">
+        <div className="search-results" aria-live="polite" aria-atomic="true">
           {!query.trim() ? (
             <p className="search-hint">Type to search across all active projects, tasks, and Markdown notes.</p>
           ) : results.length === 0 ? (
