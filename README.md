@@ -1,27 +1,13 @@
-# Dashpie MVP — v0.1.0
+# Dashpie
 
-Dashpie is a local-first, personal all-in-one workspace MVP.
+**A private, single-user all-in-one workspace for one Windows laptop and one Android phone.**
 
-## Included
-- Responsive React + TypeScript workspace UI
-- Local IndexedDB storage through Dexie
-- Project, task, and Markdown-style quick note CRUD
-- Widget library: add widgets, reorder in Customize mode, remove widgets
-- Dashboard widget layout persisted locally
-- Offline/online indicator
-- JSON backup export and import
-- PWA manifest and installable app shell groundwork
+Dashpie is intended to combine dashboards/widgets, projects, tasks, notes, deadlines, offline-first data, and secure sync between the owner's devices. ChatGPT may be connected as an optional custom MCP plugin from a supported web account; the app itself does not require an AI service.
 
-## Not included yet
-- Supabase authentication and cloud sync (requires project URL, anon key, schema and RLS setup)
-- Conflict resolution across devices
-- Tauri desktop packaging and Capacitor Android native project
-- ChatGPT MCP server/OAuth connection
-- Calendar, collaboration, attachments, and notifications
+## Project status
+The repository currently contains a v0.1.0 local prototype. Authentication, cloud sync, true widget builder validation, ChatGPT MCP, Tauri Windows packaging, Capacitor Android packaging, and installer releases remain planned work. Build and end-to-end behavior must be validated before this prototype is treated as a stable MVP.
 
-These are intentionally staged after validating the local MVP. Online status currently indicates connectivity only; it does **not** mean cloud sync is connected.
-
-## Run locally
+## Run the prototype
 
 Requirements: Node.js 20+ and npm.
 
@@ -30,24 +16,28 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. For a production build:
+Production check:
 
 ```bash
+npm run typecheck
 npm run build
-npm run preview
 ```
 
-## Data and privacy
+Data is currently local to the browser profile using IndexedDB. Export backups and keep them private.
 
-Data is stored in the browser's IndexedDB on the current device. Clearing browser site data may erase it. Use **Export backup** regularly. The app does not send workspace data to an AI service or cloud server.
+## Product documentation
+- [Product Requirements Document](docs/PRD.md)
+- [Personal Roadmap](docs/ROADMAP.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [MVP Scope](docs/MVP-SCOPE.md)
+- [Database Model](docs/DATABASE.md)
+- [Offline Sync Protocol](docs/SYNC-PROTOCOL.md)
+- [ChatGPT MCP Integration](docs/CHATGPT-INTEGRATION.md)
+- [Build and Releases](docs/RELEASES.md)
+- [Security Notes](docs/SECURITY.md)
 
-## Next engineering steps
-1. Add a Vite PWA service worker and icons.
-2. Implement Supabase Auth + Postgres schema + RLS.
-3. Implement a durable outbox and idempotent sync protocol.
-4. Add conflict UI and two-device sync tests.
-5. Package desktop with Tauri 2 and Android with Capacitor.
-6. Add a remote MCP server with OAuth and least-privilege tools.
+## Distribution target
+Use GitHub Releases to attach downloadable Windows installers (.msi/.exe) and signed Android APKs. Use Actions artifacts for temporary CI output. GitHub Packages is not intended for these installer files.
 
-## PWA notes
-The MVP includes a basic service worker and web app manifest. Browser support for installing SVG-only icons varies; add generated 192x192 and 512x512 PNG icons before public distribution.
+## Privacy model
+Dashpie is for one owner. No team features, public sign-up or shared workspaces are planned. Every cloud/MCP request must be bound to the owner's identity. ChatGPT is optional and receives only the data requested through authorized tools.
