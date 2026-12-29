@@ -1,23 +1,331 @@
-import { useEffect, useState } from 'react';
-import { db, uid, type Project, type Task, type Note } from './db';
-import { Plus, Check, Trash2, Download, FolderKanban, CheckCircle2, StickyNote, Wifi, WifiOff } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { AppShell } from './components/AppShell';
+import { BackupModal } from './components/BackupModal';
+import { DashboardView } from './components/DashboardView';
+import { DeadlinesView } from './components/DeadlinesView';
+import { NotesView } from './components/NotesView';
+import { ProjectsView } from './components/ProjectsView';
+import { SearchModal } from './components/SearchModal';
+import { ErrorBanner, LoadingSkeleton } from './components/States';
+import { SyncStatusModal } from './components/SyncStatusModal';
+import { TasksView } from './components/TasksView';
+import { TrashModal } from './components/TrashModal';
+import { WidgetLibraryModal } from './components/WidgetLibraryModal';
+import type { SearchResult } from './domain/search';
+import type {
+  NoteInput,
+  ProjectInput,
+  Task,
+  TaskInput,
+  ViewRoute,
+  WidgetSpan,
+  WidgetType,
+  WorkspaceSnapshot,
+} from './domain/types';
+import { deriveSyncStatus } from './services/syncAdapter';
+import { workspaceService } from './services/workspaceService';
 
 export default function App() {
-  const [projects,setProjects]=useState<Project[]>([]);
-  const [tasks,setTasks]=useState<Task[]>([]);
-  const [notes,setNotes]=useState<Note[]>([]);
-  const [tab,setTab]=useState<'Home'|'Projects'|'Tasks'|'Notes'>('Home');
-  const [online,setOnline]=useState(navigator.onLine);
-  const [title,setTitle]=useState('');
-  const [noteBody,setNoteBody]=useState('');
-  const [taskTitle,setTaskTitle]=useState('');
-  const [projectTitle,setProjectTitle]=useState('');
-  const refresh=async()=>{setProjects(await db.projects.toArray());setTasks(await db.tasks.toArray());setNotes(await db.notes.toArray())};
-  useEffect(()=>{void refresh();const on=()=>setOnline(navigator.onLine);window.addEventListener('online',on);window.addEventListener('offline',on);return()=>{window.removeEventListener('online',on);window.removeEventListener('offline',on)}},[]);
-  const addProject=async()=>{if(!projectTitle.trim())return;await db.projects.add({id:uid(),name:projectTitle.trim(),description:'',status:'Planning',priority:'Medium',dueDate:'',updatedAt:Date.now()});setProjectTitle('');await refresh()};
-  const addTask=async()=>{if(!taskTitle.trim())return;await db.tasks.add({id:uid(),title:taskTitle.trim(),status:'Todo',priority:'Medium',dueDate:'',updatedAt:Date.now()});setTaskTitle('');await refresh()};
-  const addNote=async()=>{if(!title.trim())return;await db.notes.add({id:uid(),title:title.trim(),body:noteBody,updatedAt:Date.now()});setTitle('');setNoteBody('');await refresh()};
-  const toggleTask=async(t:Task)=>{await db.tasks.update(t.id,{status:t.status==='Done'?'Todo':'Done',updatedAt:Date.now()});await refresh()};
-  const exportBackup=async()=>{const payload={app:'Dashpie',version:1,projects:await db.projects.toArray(),tasks:await db.tasks.toArray(),notes:await db.notes.toArray(),widgets:await db.widgets.toArray()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='dashpie-backup.json';a.click();URL.revokeObjectURL(url)};
-  return <div className="shell"><aside><div className="brand">🥧 <b>dashpie</b></div><p className="muted">PERSONAL WORKSPACE</p>{(['Home','Projects','Tasks','Notes'] as const).map((x,i)=><button className={tab===x?'nav active':'nav'} key={x} onClick={()=>setTab(x)}>{[<FolderKanban/>,<FolderKanban/>,<CheckCircle2/>,<StickyNote/>][i]}{x}</button>)}<div className="status">{online?<Wifi size={16}/>:<WifiOff size={16}/>} {online?'Local mode':'Offline mode'}</div><button className="nav" onClick={exportBackup}><Download size={16}/> Export backup</button></aside><main><header><span>Workspace / <b>{tab}</b></span><span className="muted">Offline-first · Local storage</span></header><section className="intro"><p className="muted">YOUR WORKSPACE AT A GLANCE</p><h1>{tab==='Home'?'Good to see you.':tab}</h1><p className="muted">A calm space to move your work forward.</p></section>{tab==='Home'&&<div className="stats"><article><b>{projects.length}</b><small>Projects</small></article><article><b>{tasks.filter(t=>t.status==='Done').length}</b><small>Tasks completed</small></article><article><b>{notes.length}</b><small>Quick notes</small></article></div>}{(tab==='Home'||tab==='Projects')&&<section className="panel"><h2>Projects</h2><div className="add"><input value={projectTitle} onChange={e=>setProjectTitle(e.target.value)} placeholder="Project name"/><button onClick={addProject}><Plus size={16}/> Add</button></div>{projects.map(p=><div className="item" key={p.id}><span><b>{p.name}</b><small>{p.status} · {p.priority}</small></span><button className="icon" onClick={async()=>{await db.projects.delete(p.id);await refresh()}}><Trash2 size={16}/></button></div>)}</section>}{(tab==='Home'||tab==='Tasks')&&<section className="panel"><h2>Tasks</h2><div className="add"><input value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} placeholder="What needs to be done?"/><button onClick={addTask}><Plus size={16}/> Add</button></div>{tasks.map(t=><div className="item" key={t.id}><button className="icon" onClick={()=>toggleTask(t)}>{t.status==='Done'?<Check/>:<span className="circle"/>}</button><span className={t.status==='Done'?'done':''}>{t.title}</span><button className="icon" onClick={async()=>{await db.tasks.delete(t.id);await refresh()}}><Trash2 size={16}/></button></div>)}</section>}{(tab==='Home'||tab==='Notes')&&<section className="panel"><h2>Quick notes</h2><input className="full" value={title} onChange={e=>setTitle(e.target.value)} placeholder="Note title"/><textarea className="full" value={noteBody} onChange={e=>setNoteBody(e.target.value)} placeholder="Capture an idea..."/><button onClick={addNote}><Plus size={16}/> Save note</button><div className="notes">{notes.map(n=><article key={n.id}><b>{n.title}</b><p>{n.body}</p><button className="icon" onClick={async()=>{await db.notes.delete(n.id);await refresh()}}><Trash2 size={16}/></button></article>)}</div></section>}<footer>Dashpie MVP v0.1.0 · Data stays in this browser profile</footer></main></div>;
+  const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [route, setRoute] = useState<ViewRoute>('dashboard');
+  const [activeDashboardId, setActiveDashboardId] = useState<string | null>(null);
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [online, setOnline] = useState<boolean>(navigator.onLine);
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await workspaceService.getSnapshot();
+      setSnapshot(next);
+      setActiveDashboardId((prev) => {
+        if (prev && next.dashboards.some((d) => d.id === prev)) return prev;
+        return next.dashboards.find((d) => d.isDefault)?.id ?? next.dashboards[0]?.id ?? null;
+      });
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load local workspace database.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    const updateOnline = () => setOnline(navigator.onLine);
+    window.addEventListener('online', updateOnline);
+    window.addEventListener('offline', updateOnline);
+    return () => {
+      window.removeEventListener('online', updateOnline);
+      window.removeEventListener('offline', updateOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setBackupOpen(false);
+        setTrashOpen(false);
+        setSyncOpen(false);
+        setLibraryOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleToggleTask = async (task: Task) => {
+    await workspaceService.updateTask(task.id, { status: task.status === 'Done' ? 'Todo' : 'Done' });
+    await refresh();
+  };
+
+  const handleSearchSelect = (result: SearchResult) => {
+    if (result.kind === 'project') {
+      setRoute('projects');
+    } else if (result.kind === 'task') {
+      setRoute('tasks');
+    } else {
+      setSelectedNoteId(result.id);
+      setRoute('notes');
+    }
+  };
+
+  const loadMutations = useCallback(() => workspaceService.listMutations(40), []);
+
+  const activeDashboard =
+    snapshot?.dashboards.find((d) => d.id === activeDashboardId) ?? snapshot?.dashboards[0] ?? null;
+
+  const syncInfo = snapshot
+    ? deriveSyncStatus(snapshot, online)
+    : { status: online ? ('local-only' as const) : ('offline' as const), label: online ? 'Local only' : 'Offline', detail: '' };
+
+  const trashCount = snapshot
+    ? snapshot.trashedProjects.length + snapshot.trashedTasks.length + snapshot.trashedNotes.length
+    : 0;
+
+  return (
+    <AppShell
+      route={route}
+      onNavigate={setRoute}
+      syncStatus={syncInfo.status}
+      syncLabel={syncInfo.label}
+      trashCount={trashCount}
+      onOpenSearch={() => setSearchOpen(true)}
+      onOpenBackup={() => setBackupOpen(true)}
+      onOpenTrash={() => setTrashOpen(true)}
+      onOpenSync={() => setSyncOpen(true)}
+    >
+      {error && <ErrorBanner message={error} onRetry={() => void refresh()} />}
+
+      {loading || !snapshot || !activeDashboard ? (
+        loading ? <LoadingSkeleton /> : null
+      ) : (
+        <>
+          {route === 'dashboard' && (
+            <DashboardView
+              dashboards={snapshot.dashboards}
+              activeDashboard={activeDashboard}
+              widgets={snapshot.widgets}
+              projects={snapshot.projects}
+              tasks={snapshot.tasks}
+              notes={snapshot.notes}
+              onSelectDashboard={setActiveDashboardId}
+              onOpenLibrary={() => setLibraryOpen(true)}
+              onNavigate={setRoute}
+              onReorderWidgets={async (ids) => {
+                await workspaceService.reorderWidgets(activeDashboard.id, ids);
+                await refresh();
+              }}
+              onResizeWidget={async (id, span: WidgetSpan) => {
+                await workspaceService.updateWidget(id, { colSpan: span });
+                await refresh();
+              }}
+              onRemoveWidget={async (id) => {
+                await workspaceService.removeWidget(id);
+                await refresh();
+              }}
+              onToggleTask={handleToggleTask}
+              onQuickAddTask={async (title) => {
+                await workspaceService.createTask({ title });
+                await refresh();
+              }}
+              onQuickAddNote={async (title, body) => {
+                await workspaceService.createNote({ title, body });
+                await refresh();
+              }}
+            />
+          )}
+
+          {route === 'projects' && (
+            <ProjectsView
+              projects={snapshot.projects}
+              tasks={snapshot.tasks}
+              onCreate={async (input: ProjectInput) => {
+                await workspaceService.createProject(input);
+                await refresh();
+              }}
+              onUpdate={async (id, patch) => {
+                await workspaceService.updateProject(id, patch);
+                await refresh();
+              }}
+              onDelete={async (id) => {
+                await workspaceService.softDeleteProject(id);
+                await refresh();
+              }}
+            />
+          )}
+
+          {route === 'tasks' && (
+            <TasksView
+              tasks={snapshot.tasks}
+              projects={snapshot.projects}
+              onCreate={async (input: TaskInput) => {
+                await workspaceService.createTask(input);
+                await refresh();
+              }}
+              onUpdate={async (id, patch) => {
+                await workspaceService.updateTask(id, patch);
+                await refresh();
+              }}
+              onDelete={async (id) => {
+                await workspaceService.softDeleteTask(id);
+                await refresh();
+              }}
+            />
+          )}
+
+          {route === 'notes' && (
+            <NotesView
+              notes={snapshot.notes}
+              projects={snapshot.projects}
+              selectedNoteId={selectedNoteId}
+              onSelectNoteId={setSelectedNoteId}
+              onCreate={async (input: NoteInput) => {
+                const created = await workspaceService.createNote(input);
+                await refresh();
+                return created;
+              }}
+              onUpdate={async (id, patch) => {
+                await workspaceService.updateNote(id, patch);
+                await refresh();
+              }}
+              onDelete={async (id) => {
+                await workspaceService.softDeleteNote(id);
+                await refresh();
+              }}
+            />
+          )}
+
+          {route === 'deadlines' && (
+            <DeadlinesView
+              projects={snapshot.projects}
+              tasks={snapshot.tasks}
+              onNavigate={setRoute}
+              onToggleTask={handleToggleTask}
+            />
+          )}
+
+          <WidgetLibraryModal
+            open={libraryOpen}
+            onClose={() => setLibraryOpen(false)}
+            dashboards={snapshot.dashboards}
+            activeDashboard={activeDashboard}
+            dashboardWidgets={snapshot.widgets.filter((w) => w.dashboardId === activeDashboard.id)}
+            onSelectDashboard={(id) => setActiveDashboardId(id)}
+            onCreateDashboard={async (name) => {
+              const created = await workspaceService.createDashboard(name);
+              setActiveDashboardId(created.id);
+              await refresh();
+            }}
+            onRenameDashboard={async (id, name) => {
+              await workspaceService.renameDashboard(id, name);
+              await refresh();
+            }}
+            onDeleteDashboard={async (id) => {
+              await workspaceService.deleteDashboard(id);
+              await refresh();
+            }}
+            onAddWidget={async (type: WidgetType) => {
+              await workspaceService.addWidget(activeDashboard.id, type);
+              await refresh();
+            }}
+          />
+
+          <SearchModal
+            open={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            projects={snapshot.projects}
+            tasks={snapshot.tasks}
+            notes={snapshot.notes}
+            onSelect={handleSearchSelect}
+          />
+
+          <BackupModal
+            open={backupOpen}
+            onClose={() => setBackupOpen(false)}
+            onExport={() => workspaceService.exportBackup()}
+            onParse={(raw) => workspaceService.parseBackup(raw)}
+            onImport={async (backup, mode) => {
+              await workspaceService.importBackup(backup, mode);
+              await refresh();
+            }}
+          />
+
+          <TrashModal
+            open={trashOpen}
+            onClose={() => setTrashOpen(false)}
+            projects={snapshot.trashedProjects}
+            tasks={snapshot.trashedTasks}
+            notes={snapshot.trashedNotes}
+            onRestoreProject={async (id) => {
+              await workspaceService.restoreProject(id);
+              await refresh();
+            }}
+            onRestoreTask={async (id) => {
+              await workspaceService.restoreTask(id);
+              await refresh();
+            }}
+            onRestoreNote={async (id) => {
+              await workspaceService.restoreNote(id);
+              await refresh();
+            }}
+            onDeleteProjectForever={async (id) => {
+              await workspaceService.permanentlyDeleteProject(id);
+              await refresh();
+            }}
+            onDeleteTaskForever={async (id) => {
+              await workspaceService.permanentlyDeleteTask(id);
+              await refresh();
+            }}
+            onDeleteNoteForever={async (id) => {
+              await workspaceService.permanentlyDeleteNote(id);
+              await refresh();
+            }}
+          />
+
+          <SyncStatusModal
+            open={syncOpen}
+            onClose={() => setSyncOpen(false)}
+            snapshot={snapshot}
+            syncLabel={syncInfo.label}
+            syncDetail={syncInfo.detail}
+            onLoadMutations={loadMutations}
+          />
+        </>
+      )}
+    </AppShell>
+  );
 }

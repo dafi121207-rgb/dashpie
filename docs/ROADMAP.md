@@ -12,13 +12,14 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 **Gate:** reproducible build and a written test result (`docs/PHASE-0-AUDIT.md`).
 
 ## Phase 1 — Personal PWA foundation
-- [ ] Establish monorepo or a clear modular structure without needless packages.
-- [ ] Build actual widget registry/dashboard CRUD/edit mode.
-- [ ] Improve project/task/note UX, search, deadline views.
-- [ ] Add owner-only authentication and private cloud database.
-- [ ] Add migration, validation, error/empty/loading states.
+- [x] Establish modular structure (`src/domain/`, `src/repositories/`, `src/services/`, `src/components/`) without needless packages.
+- [x] Build actual widget registry, dashboard CRUD, customize/edit mode (drag + keyboard reorder, resize, add/remove).
+- [x] Improve project/task/note UX, global search (`Ctrl+K`), deadline timeline view, safe Markdown preview, and `DESIGN.md` visual system.
+- [x] Add Dexie v1→v2 migration, form validation, empty/loading/error states, soft-delete trash/restore, and v1/v2 backup export/import.
+- [x] Add Vitest + `fake-indexeddb` automated tests and PR CI workflow (`.github/workflows/ci.yml`).
+- [ ] Add owner-only authentication and private cloud database (Phase 2).
 
-**Gate:** complete PWA flows, only the owner's records accessible.
+**Gate:** complete local PWA flows verified; cloud owner-only auth remains for Phase 2.
 
 ## Phase 2 — Offline-first and sync
 - [ ] Local repository abstraction and durable outbox.

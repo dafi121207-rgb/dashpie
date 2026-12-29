@@ -5,9 +5,11 @@
 Dashpie is intended to combine dashboards/widgets, projects, tasks, notes, deadlines, offline-first data, and secure sync between the owner's devices. ChatGPT may be connected as an optional custom MCP plugin from a supported web account; the app itself does not require an AI service.
 
 ## Project status
-The repository currently contains a v0.1.0 local prototype. Authentication, cloud sync, true widget builder validation, ChatGPT MCP, Tauri Windows packaging, Capacitor Android packaging, and installer releases remain planned work. Build and end-to-end behavior must be validated before this prototype is treated as a stable MVP.
+The repository is now at **v0.2.0 (Phase 1 local PWA core)**. It includes the modular dashboard/widget engine, full project/task/Markdown-note/deadline CRUD, global search (`Ctrl+K`), backup export/import (v1 & v2), soft-delete trash/restore, transactional Dexie v2 outbox (`syncMutations`), strict `DESIGN.md` visual system with self-hosted typography, Vitest tests, and PR CI workflow.
 
-## Run the prototype
+Owner-only cloud authentication, live cloud sync, Tauri Windows installer, Capacitor Android APK, ChatGPT custom MCP server, and tag-driven release automation remain planned work (Phases 2–6).
+
+## Run locally
 
 Requirements: Node.js 20+ and npm.
 
@@ -20,10 +22,11 @@ Production check:
 
 ```bash
 npm run typecheck
+npm test
 npm run build
 ```
 
-Data is currently local to the browser profile using IndexedDB. Export backups and keep them private.
+Data is currently local to the browser profile using IndexedDB (`dashpie-local`, schema v2). Export backups regularly and keep them private.
 
 ## Product documentation
 - [Design System](DESIGN.md) — visual tokens, layout, components, responsive behavior, and Google Stitch guidance.
@@ -33,6 +36,7 @@ Data is currently local to the browser profile using IndexedDB. Export backups a
 - [Architecture](docs/ARCHITECTURE.md)
 - [MVP Scope](docs/MVP-SCOPE.md)
 - [Phase 0 Audit Report](docs/PHASE-0-AUDIT.md)
+- [Phase 1 Verification Report](docs/PHASE-1-VERIFICATION.md)
 - [Database Model](docs/DATABASE.md)
 - [Offline Sync Protocol](docs/SYNC-PROTOCOL.md)
 - [ChatGPT MCP Integration](docs/CHATGPT-INTEGRATION.md)
