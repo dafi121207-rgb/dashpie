@@ -137,7 +137,7 @@ export class SyncConflictRepository {
         if (!latest || latest.status !== 'unresolved') throw new Error('This conflict was already resolved on this device.');
         const dirty = await this.db.syncMutations
           .where('entityId').equals(conflict.entityId)
-          .filter((m) => m.entityType === conflict.entityType && (m.status === 'pending' || m.status === 'syncing' || m.status === 'conflict'))
+          .filter((m) => m.entityType === conflict.entityType && (m.status === 'pending' || m.status === 'syncing' || m.status === 'conflict' || m.status === 'error'))
           .toArray();
 
         const currentLocal = await entityTable.get(conflict.entityId) as ConflictRecord | undefined;
