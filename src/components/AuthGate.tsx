@@ -1,4 +1,5 @@
-import { FormEvent, ReactNode, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { LogIn, LogOut, LockKeyhole, RefreshCw } from 'lucide-react';
 import { dashpieAuth, type DashpieSession } from '../services/supabaseAuth';
 
