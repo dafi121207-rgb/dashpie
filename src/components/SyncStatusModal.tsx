@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HardDrive, X } from 'lucide-react';
 import type { SyncMutation, WorkspaceSnapshot } from '../domain/types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 export function SyncStatusModal({
   open,
@@ -18,18 +19,34 @@ export function SyncStatusModal({
   onLoadMutations: () => Promise<SyncMutation[]>;
 }) {
   const [mutations, setMutations] = useState<SyncMutation[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const dialogRef = useDialogFocus<HTMLDivElement>(open);
 
   useEffect(() => {
-    if (open) {
-      void onLoadMutations().then(setMutations);
-    }
+    if (!open) return;
+
+    let active = true;
+    void onLoadMutations()
+      .then((result) => {
+        if (active) {
+          setMutations(result);
+          setLoadError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) setLoadError(err instanceof Error ? err.message : 'Could not load sync history.');
+      });
+
+    return () => {
+      active = false;
+    };
   }, [open, onLoadMutations]);
 
   if (!open) return null;
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
-      <div className="modal-panel">
+      <div ref={dialogRef} className="modal-panel" tabIndex={-1}>
         <div className="modal-header">
           <div>
             <h2 id="sync-modal-title" className="modal-title">
@@ -73,7 +90,9 @@ export function SyncStatusModal({
 
         <section className="modal-section">
           <h3 className="section-label">Recent outbox mutations ({mutations.length})</h3>
-          {mutations.length === 0 ? (
+          {loadError ? (
+            <p className="form-error" role="alert">{loadError}</p>
+          ) : mutations.length === 0 ? (
             <p className="muted-text">No mutations queued yet.</p>
           ) : (
             <div className="outbox-list">
