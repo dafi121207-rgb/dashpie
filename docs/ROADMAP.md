@@ -28,7 +28,7 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] Add owner-only Supabase Auth sign-in UI/session persistence and manually provision the single owner account; live sign-in verification remains pending.
 - [x] Implement owner-scoped, idempotent mutation push RPC with optimistic concurrency and server-generated revisions (server-side protocol; see `docs/PHASE-2.1-SYNC-RPC.md`).
 - [x] Implement owner-scoped pull cursor/revision-feed RPC.
-- [ ] Wire browser RPC calls into the sync adapter and apply remote events transactionally to Dexie.
+- [x] Wire authenticated browser push/pull RPC calls into the sync adapter, persist acknowledgements and apply clean remote events to Dexie.
 - [ ] Add safe conflict retention and resolution (preserve both Notes versions).
 - [x] Add server-side device registration, last-seen tracking, owner-only device listing and revocation RPCs (UI and recovery flow remain pending).
 - [ ] Add the Devices panel, revoke confirmation and safe recovery flow in the app.
