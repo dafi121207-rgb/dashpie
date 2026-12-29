@@ -225,9 +225,15 @@ export function QuickNotesWidget({
         />
       ) : (
         <div className="recent-notes-grid">
-          {recent.map((note) => (
-            <button type="button" className="mini-note-card" key={note.id} onClick={onOpenNotes}>
-              <span className="compact-item-title">{note.title}</span>
+          {recent.map((note, index) => (
+            <button
+              type="button"
+              className="mini-note-card"
+              data-tone={['butter', 'sage', 'cream'][index % 3]}
+              key={note.id}
+              onClick={onOpenNotes}
+            >
+              <span className="mini-note-title">{note.title}</span>
               <span className="mini-note-snippet">
                 {note.body.replace(/\s+/g, ' ').slice(0, 72) || 'Empty note'}
               </span>
