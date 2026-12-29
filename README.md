@@ -26,6 +26,8 @@ npm run build
 Data is currently local to the browser profile using IndexedDB. Export backups and keep them private.
 
 ## Product documentation
+- [Design System](DESIGN.md) — visual tokens, layout, components, responsive behavior, and Google Stitch guidance.
+- [Taste Design Skill](.agents/skills/taste-design/SKILL.md) — reusable instructions for generating and maintaining DESIGN.md.
 - [Product Requirements Document](docs/PRD.md)
 - [Personal Roadmap](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md)
