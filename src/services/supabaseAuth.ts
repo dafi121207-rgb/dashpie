@@ -21,6 +21,17 @@ interface AuthResponse {
   user: DashpieUser;
 }
 
+class AuthRequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'AuthRequestError';
+  }
+}
+
+function isInvalidSessionError(error: unknown): boolean {
+  return error instanceof AuthRequestError && [400, 401, 403].includes(error.status);
+}
+
 function assertConfigured(): void {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
     throw new Error('Supabase belum dikonfigurasi. Isi VITE_SUPABASE_URL dan VITE_SUPABASE_PUBLISHABLE_KEY di environment lokal.');
@@ -65,7 +76,7 @@ async function authRequest<T>(path: string, body?: unknown, accessToken?: string
   };
 
   if (!response.ok) {
-    throw new Error(payload.msg ?? payload.message ?? payload.error_description ?? payload.error ?? `Supabase Auth gagal (${response.status}).`);
+    throw new AuthRequestError(payload.msg ?? payload.message ?? payload.error_description ?? payload.error ?? `Supabase Auth gagal (${response.status}).`, response.status);
   }
   return payload as T;
 }
@@ -80,6 +91,10 @@ function toSession(payload: AuthResponse): DashpieSession {
 }
 
 export const dashpieAuth = {
+  isConfigured(): boolean {
+    return Boolean(SUPABASE_URL && SUPABASE_KEY);
+  },
+
   async signIn(email: string, password: string): Promise<DashpieSession> {
     const payload = await authRequest<AuthResponse>('token?grant_type=password', {
       email: email.trim(),
@@ -93,7 +108,8 @@ export const dashpieAuth = {
   async restoreSession(): Promise<DashpieSession | null> {
     let session = readSession();
     if (!session) return null;
-    // Previously authenticated devices may continue using their local workspace offline.
+    // A previously authenticated device keeps local access during outages, even when
+    // the browser reports online but the Supabase endpoint cannot be reached.
     if (!navigator.onLine) return session;
 
     if (session.expires_at <= Math.floor(Date.now() / 1000) + 60) {
@@ -103,9 +119,12 @@ export const dashpieAuth = {
         });
         session = toSession(refreshed);
         saveSession(session);
-      } catch {
-        saveSession(null);
-        return null;
+      } catch (error) {
+        if (isInvalidSessionError(error)) {
+          saveSession(null);
+          return null;
+        }
+        return session;
       }
     }
 
@@ -114,9 +133,12 @@ export const dashpieAuth = {
       session.user = user;
       saveSession(session);
       return session;
-    } catch {
-      saveSession(null);
-      return null;
+    } catch (error) {
+      if (isInvalidSessionError(error)) {
+        saveSession(null);
+        return null;
+      }
+      return session;
     }
   },
 
