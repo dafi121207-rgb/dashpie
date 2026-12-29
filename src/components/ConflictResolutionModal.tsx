@@ -131,7 +131,7 @@ export function ConflictResolutionModal({
                       <span className="eyebrow mono">{item.entityType} · {item.entityId.slice(0, 10)}</span>
                       <h3>{String(local.title ?? local.name ?? 'Conflicting record')}</h3>
                     </div>
-                    <span className="pill-badge tone-warning"><AlertTriangle size={12} /> Conflict</span>
+                    <span className="pill-badge tone-orange"><AlertTriangle size={12} /> Conflict</span>
                   </div>
                   <div className="conflict-versions">
                     <VersionPreview title="This device · local version" record={local} />
@@ -147,14 +147,14 @@ export function ConflictResolutionModal({
                     </div>
                   )}
                   <div className="conflict-actions">
-                    <button type="button" className="secondary-btn" onClick={() => void resolve(item, 'keep-server')} disabled={busyId === item.id}>
+                    <button type="button" className="btn btn-sm btn-secondary" onClick={() => void resolve(item, 'keep-server')} disabled={busyId === item.id}>
                       <Server size={15} /> Use server
                     </button>
                     <button type="button" className="secondary-btn" onClick={() => void resolve(item, 'keep-local')} disabled={busyId === item.id}>
                       <Smartphone size={15} /> Keep local
                     </button>
                     {isNote && (
-                      <button type="button" className="auth-submit" onClick={() => void resolve(item, 'merged')} disabled={busyId === item.id || !(mergedTitles[item.id] ?? '').trim()}>
+                      <button type="button" className="btn btn-sm btn-primary" onClick={() => void resolve(item, 'merged')} disabled={busyId === item.id || !(mergedTitles[item.id] ?? '').trim()}>
                         <GitMerge size={15} /> Merge note
                       </button>
                     )}
