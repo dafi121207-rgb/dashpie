@@ -30,7 +30,8 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] Implement owner-scoped pull cursor/revision-feed RPC.
 - [ ] Wire browser RPC calls into the sync adapter and apply remote events transactionally to Dexie.
 - [ ] Add safe conflict retention and resolution (preserve both Notes versions).
-- [ ] Add device registration, last-seen status and revocation.
+- [x] Add server-side device registration, last-seen tracking, owner-only device listing and revocation RPCs (UI and recovery flow remain pending).
+- [ ] Add the Devices panel, revoke confirmation and safe recovery flow in the app.
 - [ ] Test airplane mode, process kill, clock skew, duplicate retries and multi-device edits.
 
 **Gate:** same owner data converges across devices without silent loss or duplication.
