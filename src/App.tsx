@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AuthGate } from './components/AuthGate';
 import { AppShell } from './components/AppShell';
 import { BackupModal } from './components/BackupModal';
 import { DashboardView } from './components/DashboardView';
@@ -25,7 +26,7 @@ import type {
 import { deriveSyncStatus } from './services/syncAdapter';
 import { workspaceService } from './services/workspaceService';
 
-export default function App() {
+function WorkspaceApp() {
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -328,4 +329,9 @@ export default function App() {
       )}
     </AppShell>
   );
+}
+
+
+export default function App() {
+  return <AuthGate><WorkspaceApp /></AuthGate>;
 }
