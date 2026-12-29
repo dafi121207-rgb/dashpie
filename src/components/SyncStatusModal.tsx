@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HardDrive, X } from 'lucide-react';
+import { Cloud, HardDrive, RefreshCw, X } from 'lucide-react';
 import type { SyncMutation, WorkspaceSnapshot } from '../domain/types';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 
@@ -10,6 +10,8 @@ export function SyncStatusModal({
   syncLabel,
   syncDetail,
   onLoadMutations,
+  onSyncNow,
+  syncing,
 }: {
   open: boolean;
   onClose: () => void;
@@ -17,6 +19,8 @@ export function SyncStatusModal({
   syncLabel: string;
   syncDetail: string;
   onLoadMutations: () => Promise<SyncMutation[]>;
+  onSyncNow: () => void;
+  syncing: boolean;
 }) {
   const [mutations, setMutations] = useState<SyncMutation[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -52,7 +56,7 @@ export function SyncStatusModal({
             <h2 id="sync-modal-title" className="modal-title">
               SYNC &amp; STORAGE STATUS
             </h2>
-            <p className="muted-text">Offline-first IndexedDB outbox ready for Phase 2 cloud sync.</p>
+            <p className="muted-text">Offline-first storage with owner-authenticated cloud sync.</p>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close sync modal">
             <X size={20} aria-hidden="true" />
@@ -83,9 +87,13 @@ export function SyncStatusModal({
             </div>
             <div>
               <dt>Cloud sync</dt>
-              <dd>Not configured (Phase 2)</dd>
+              <dd>{snapshot.syncState.cloudConfigured ? 'Connected' : 'Waiting for first sync'}</dd>
             </div>
           </dl>
+          <button type="button" className="auth-submit sync-now-button" onClick={onSyncNow} disabled={syncing || !navigator.onLine}>
+            {syncing ? <RefreshCw size={16} className="auth-spin" /> : <Cloud size={16} />}
+            {syncing ? 'Syncing…' : 'Sync now'}
+          </button>
         </section>
 
         <section className="modal-section">
