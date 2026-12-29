@@ -10,6 +10,7 @@ import '@fontsource/geist-mono/400.css';
 import '@fontsource/geist-mono/500.css';
 import '@fontsource/geist-mono/600.css';
 import '@fontsource/geist-mono/700.css';
+import '@fontsource-variable/caveat';
 import App from './App';
 import './style.css';
 import './motion.css';
