@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckSquare, FileText, FolderKanban, Search, X } from 'lucide-react';
 import { searchWorkspace, type SearchResult } from '../domain/search';
 import type { Note, Project, Task } from '../domain/types';
@@ -22,6 +22,10 @@ export function SearchModal({
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useDialogFocus<HTMLDivElement>(open, inputRef);
+
+  useEffect(() => {
+    if (open) setQuery('');
+  }, [open]);
 
   const results = useMemo(
     () => searchWorkspace(query, { projects, tasks, notes }),
