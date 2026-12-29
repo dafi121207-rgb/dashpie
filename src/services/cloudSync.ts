@@ -1,4 +1,4 @@
-import type { SyncMutation, SyncStateRecord } from '../domain/types';
+import type { SyncMutation } from '../domain/types';
 import { defaultDb, type DashpieDB } from '../repositories/db';
 import { dashpieAuth } from './supabaseAuth';
 
