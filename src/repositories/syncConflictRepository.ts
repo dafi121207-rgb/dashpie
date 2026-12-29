@@ -126,7 +126,6 @@ export class SyncConflictRepository {
     const entityTable = this.db.table(tableName);
     const serverRecord = safeJson<ConflictRecord>(conflict.serverRecordJson);
     const baseLocal = safeJson<ConflictRecord>(conflict.localRecordJson);
-    const currentLocal = await entityTable.get(conflict.entityId) as ConflictRecord | undefined;
     const now = new Date().toISOString();
     const nowMs = Date.now();
 
@@ -141,6 +140,7 @@ export class SyncConflictRepository {
           .filter((m) => m.entityType === conflict.entityType && (m.status === 'pending' || m.status === 'syncing' || m.status === 'conflict'))
           .toArray();
 
+        const currentLocal = await entityTable.get(conflict.entityId) as ConflictRecord | undefined;
         if (resolution === 'keep-server') {
           await entityTable.put(serverRecord as never);
         } else {
