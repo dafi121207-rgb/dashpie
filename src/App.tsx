@@ -140,6 +140,11 @@ function WorkspaceApp() {
     await syncAdapter.revokeDevice(deviceId);
     await refresh();
   }, [refresh]);
+  const handleRecoverCurrentDevice = useCallback(async () => {
+    await syncAdapter.recoverCurrentDevice();
+    if (navigator.onLine) await syncAdapter.syncNow();
+    await refresh();
+  }, [refresh]);
   const handleResolveConflict = useCallback(async (id: string, resolution: SyncConflictResolution, merged?: Record<string, unknown>) => {
     await syncConflictService.resolve(id, resolution, merged);
     await refresh();
@@ -382,6 +387,7 @@ function WorkspaceApp() {
             currentDeviceId={snapshot.syncState.deviceId}
             onLoadDevices={loadDevices}
             onRevoke={handleRevokeDevice}
+            onRecoverCurrentDevice={handleRecoverCurrentDevice}
           />
         </>
       )}
