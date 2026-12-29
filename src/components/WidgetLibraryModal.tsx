@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { Dashboard, WidgetInstance, WidgetType } from '../domain/types';
 import { WIDGET_LIST, WIDGET_REGISTRY } from '../domain/widgetRegistry';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 export function WidgetLibraryModal({
   open,
@@ -37,6 +38,7 @@ export function WidgetLibraryModal({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useDialogFocus<HTMLDivElement>(open);
 
   if (!open) return null;
 
@@ -66,7 +68,7 @@ export function WidgetLibraryModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="widget-lib-title">
-      <div className="modal-panel modal-lg">
+      <div ref={dialogRef} className="modal-panel modal-lg" tabIndex={-1}>
         <div className="modal-header">
           <div>
             <h2 id="widget-lib-title" className="modal-title">
@@ -79,7 +81,7 @@ export function WidgetLibraryModal({
           </button>
         </div>
 
-        {error && <p className="form-error">{error}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
 
         <section className="modal-section">
           <h3 className="section-label">Dashboards</h3>
@@ -124,6 +126,7 @@ export function WidgetLibraryModal({
                       type="button"
                       className="dash-select-btn"
                       onClick={() => onSelectDashboard(dash.id)}
+                      aria-pressed={dash.id === activeDashboard.id}
                     >
                       <LayoutGrid size={16} aria-hidden="true" />
                       <span>{dash.name}</span>
