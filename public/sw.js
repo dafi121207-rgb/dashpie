@@ -1,9 +1,18 @@
-const CACHE_NAME = 'dashpie-shell-v2';
+const CACHE_PREFIX = 'dashpie-shell-';
+const CACHE_NAME = 'dashpie-shell-v3';
 const APP_BASE = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', APP_BASE).href;
-const APP_SHELL = ['', 'index.html', 'manifest.webmanifest', 'icon.svg'].map(
-  (path) => new URL(path, APP_BASE).href,
-);
+
+// Replaced after Vite builds so every local JS, CSS, font, and imported asset
+// is available before the app is first opened offline.
+const BUILD_ASSETS = []; // @generated
+const APP_SHELL = [
+  new URL('', APP_BASE).href,
+  INDEX_URL,
+  new URL('manifest.webmanifest', APP_BASE).href,
+  new URL('icon.svg', APP_BASE).href,
+  ...BUILD_ASSETS.map((path) => new URL(path, self.location.origin).href),
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -19,7 +28,11 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        ),
       )
       .then(() => self.clients.claim()),
   );
@@ -30,35 +43,47 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  // GitHub Pages shares an origin across repositories. Never read or write
+  // caches for requests outside this app's own base path.
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(APP_BASE.pathname)) {
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
+      (async () => {
+        try {
+          const response = await fetch(request);
           if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(INDEX_URL, copy));
+            const cache = await caches.open(CACHE_NAME);
+            event.waitUntil(cache.put(INDEX_URL, response.clone()));
           }
           return response;
-        })
-        .catch(() => caches.match(INDEX_URL)),
+        } catch {
+          const cache = await caches.open(CACHE_NAME);
+          return (await cache.match(INDEX_URL)) ?? Response.error();
+        }
+      })(),
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
       if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
-          if (response.ok && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match(INDEX_URL));
-    }),
+
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === 'basic') {
+          event.waitUntil(cache.put(request, response.clone()));
+        }
+        return response;
+      } catch {
+        // Do not return index.html for a missing script, stylesheet, or font.
+        return Response.error();
+      }
+    })(),
   );
 });
