@@ -125,9 +125,9 @@ export class CloudSyncAdapter {
     if (!session) return { status: 'error', message: 'Sign in before syncing this device.' };
 
     const state = await this.db.syncState.get('default');
-    if (!state) throw new Error('Local sync state is missing.');
+    if (!state) return { status: 'error', message: 'Local sync state is missing.' };
     if (state.ownerId && state.ownerId !== session.user.id) {
-      throw new Error('This local workspace is linked to another owner. Refusing to mix accounts.');
+      return { status: 'error', message: 'This local workspace is linked to another owner. Refusing to mix accounts.' };
     }
 
     await this.db.syncState.put({ ...state, ownerId: session.user.id, cloudConfigured: true, lastError: null });
