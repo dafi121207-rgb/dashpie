@@ -2295,3 +2295,13 @@ button {
     grid-column: span 1;
   }
 }
+
+@media (max-width: 1023px) {
+  .notes-workspace.has-editor .notes-editor-panel {
+    grid-row: 1;
+  }
+
+  .notes-workspace.has-editor .notes-board {
+    grid-row: 2;
+  }
+}
