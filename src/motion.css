@@ -1,0 +1,260 @@
+/*
+ * Dashpie Phase 1.2 — Motion Polish
+ * Additive motion layer. Keep DESIGN.md and the base design tokens unchanged.
+ * Uses the existing --ease, --t-fast, and --t-med tokens from style.css.
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Route content enters without shifting the established page layout. */
+  .page-section {
+    animation: dashpie-page-enter 220ms var(--ease) both;
+  }
+
+  /* Dashboard widgets enter in a short, restrained sequence. */
+  .dashboard-grid > .widget-card {
+    animation: dashpie-widget-enter 240ms var(--ease) both;
+  }
+
+  .dashboard-grid > .widget-card:nth-child(2),
+  .cards-grid > .entity-card:nth-child(2),
+  .notes-list > .note-list-item:nth-child(2),
+  .library-grid > .library-card:nth-child(2) {
+    animation-delay: 35ms;
+  }
+
+  .dashboard-grid > .widget-card:nth-child(3),
+  .cards-grid > .entity-card:nth-child(3),
+  .notes-list > .note-list-item:nth-child(3),
+  .library-grid > .library-card:nth-child(3) {
+    animation-delay: 70ms;
+  }
+
+  .dashboard-grid > .widget-card:nth-child(4),
+  .cards-grid > .entity-card:nth-child(4),
+  .notes-list > .note-list-item:nth-child(4),
+  .library-grid > .library-card:nth-child(4) {
+    animation-delay: 105ms;
+  }
+
+  .dashboard-grid > .widget-card:nth-child(5),
+  .cards-grid > .entity-card:nth-child(5),
+  .notes-list > .note-list-item:nth-child(5),
+  .library-grid > .library-card:nth-child(5) {
+    animation-delay: 140ms;
+  }
+
+  .dashboard-grid > .widget-card:nth-child(n + 6),
+  .cards-grid > .entity-card:nth-child(n + 6),
+  .notes-list > .note-list-item:nth-child(n + 6),
+  .library-grid > .library-card:nth-child(n + 6) {
+    animation-delay: 175ms;
+  }
+
+  /* Lists and utility panels use a shorter entrance than dashboard cards. */
+  .search-results > .search-result-row,
+  .dash-list > .dash-row,
+  .outbox-list > .outbox-row,
+  .trash-groups > .trash-row {
+    animation: dashpie-item-enter 180ms var(--ease) both;
+  }
+
+  .search-results > .search-result-row:nth-child(2),
+  .dash-list > .dash-row:nth-child(2),
+  .outbox-list > .outbox-row:nth-child(2) {
+    animation-delay: 25ms;
+  }
+
+  .search-results > .search-result-row:nth-child(3),
+  .dash-list > .dash-row:nth-child(3),
+  .outbox-list > .outbox-row:nth-child(3) {
+    animation-delay: 50ms;
+  }
+
+  .search-results > .search-result-row:nth-child(4),
+  .dash-list > .dash-row:nth-child(4),
+  .outbox-list > .outbox-row:nth-child(4) {
+    animation-delay: 75ms;
+  }
+
+  .search-results > .search-result-row:nth-child(n + 5),
+  .dash-list > .dash-row:nth-child(n + 5),
+  .outbox-list > .outbox-row:nth-child(n + 5) {
+    animation-delay: 90ms;
+  }
+
+  .modal-backdrop {
+    animation: dashpie-backdrop-enter 160ms ease-out both;
+  }
+
+  .modal-panel {
+    transform-origin: center;
+    animation: dashpie-modal-enter 210ms var(--ease) both;
+  }
+
+  .error-banner,
+  .empty-state {
+    animation: dashpie-item-enter 190ms var(--ease) both;
+  }
+
+  .skeleton-card {
+    animation: dashpie-skeleton-pulse 1.35s ease-in-out infinite;
+  }
+
+  .sync-pill.sync-syncing svg {
+    animation: dashpie-spin 1s linear infinite;
+  }
+
+  /* Keep feedback short and limited to properties used by the interaction. */
+  .btn,
+  .icon-btn,
+  .nav-pill,
+  .search-trigger,
+  .sync-pill,
+  .filter-pill,
+  .bottom-nav-item,
+  .check-btn,
+  .text-link,
+  .dash-select-btn,
+  .search-result-row,
+  .mini-note-card,
+  .note-list-item,
+  .compact-project-row,
+  .compact-task-row,
+  .deadline-row,
+  .library-card {
+    transition:
+      color var(--t-fast) var(--ease),
+      background-color var(--t-fast) var(--ease),
+      border-color var(--t-fast) var(--ease),
+      transform var(--t-fast) var(--ease),
+      opacity var(--t-fast) var(--ease);
+  }
+
+  .icon-btn:active:not(:disabled),
+  .nav-pill:active,
+  .search-trigger:active,
+  .sync-pill:active,
+  .filter-pill:active,
+  .bottom-nav-item:active,
+  .check-btn:active {
+    transform: scale(0.96);
+  }
+
+  .search-result-row:hover,
+  .mini-note-card:hover,
+  .note-list-item:hover,
+  .compact-project-row:hover,
+  .compact-task-row:hover,
+  .deadline-row:hover,
+  .library-card:hover {
+    border-color: var(--surface-3);
+  }
+
+  .nav-active-dot {
+    animation: dashpie-dot-enter 160ms var(--ease) both;
+  }
+}
+
+@keyframes dashpie-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dashpie-widget-enter {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dashpie-item-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dashpie-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dashpie-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dashpie-dot-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes dashpie-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.66;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes dashpie-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Keep touch layouts calm and avoid delayed content on smaller devices. */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .dashboard-grid > .widget-card,
+  .cards-grid > .entity-card,
+  .notes-list > .note-list-item,
+  .library-grid > .library-card {
+    animation-duration: 200ms;
+    animation-delay: 0ms;
+  }
+
+  .search-results > .search-result-row,
+  .dash-list > .dash-row,
+  .outbox-list > .outbox-row {
+    animation-delay: 0ms;
+  }
+}
