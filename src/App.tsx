@@ -4,6 +4,7 @@ import { AppShell } from './components/AppShell';
 import { BackupModal } from './components/BackupModal';
 import { DashboardView } from './components/DashboardView';
 import { ConflictResolutionModal } from './components/ConflictResolutionModal';
+import { DeviceManagementModal } from './components/DeviceManagementModal';
 import { DeadlinesView } from './components/DeadlinesView';
 import { NotesView } from './components/NotesView';
 import { ProjectsView } from './components/ProjectsView';
@@ -44,6 +45,7 @@ function WorkspaceApp() {
   const [trashOpen, setTrashOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [conflictOpen, setConflictOpen] = useState(false);
+  const [devicesOpen, setDevicesOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -107,6 +109,7 @@ function WorkspaceApp() {
         setTrashOpen(false);
         setSyncOpen(false);
         setConflictOpen(false);
+        setDevicesOpen(false);
         setLibraryOpen(false);
       }
     };
@@ -132,6 +135,16 @@ function WorkspaceApp() {
 
   const loadMutations = useCallback(() => workspaceService.listMutations(40), []);
   const loadConflicts = useCallback(() => syncConflictService.listUnresolved(), []);
+  const loadDevices = useCallback(() => syncAdapter.listDevices(), []);
+  const handleRevokeDevice = useCallback(async (deviceId: string) => {
+    await syncAdapter.revokeDevice(deviceId);
+    await refresh();
+  }, [refresh]);
+  const handleRecoverCurrentDevice = useCallback(async () => {
+    await syncAdapter.recoverCurrentDevice();
+    if (navigator.onLine) await syncAdapter.syncNow();
+    await refresh();
+  }, [refresh]);
   const handleResolveConflict = useCallback(async (id: string, resolution: SyncConflictResolution, merged?: Record<string, unknown>) => {
     await syncConflictService.resolve(id, resolution, merged);
     await refresh();
@@ -360,12 +373,21 @@ function WorkspaceApp() {
             syncing={syncing}
             conflictCount={snapshot.conflictMutationsCount}
             onOpenConflicts={() => { setSyncOpen(false); setConflictOpen(true); }}
+            onOpenDevices={() => { setSyncOpen(false); setDevicesOpen(true); }}
           />
           <ConflictResolutionModal
             open={conflictOpen}
             onClose={() => setConflictOpen(false)}
             onLoadConflicts={loadConflicts}
             onResolve={handleResolveConflict}
+          />
+          <DeviceManagementModal
+            open={devicesOpen}
+            onClose={() => setDevicesOpen(false)}
+            currentDeviceId={snapshot.syncState.deviceId}
+            onLoadDevices={loadDevices}
+            onRevoke={handleRevokeDevice}
+            onRecoverCurrentDevice={handleRecoverCurrentDevice}
           />
         </>
       )}

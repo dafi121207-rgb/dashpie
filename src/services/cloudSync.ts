@@ -1,4 +1,4 @@
-import type { SyncMutation } from '../domain/types';
+import type { DeviceSession, SyncMutation } from '../domain/types';
 import { defaultDb, type DashpieDB } from '../repositories/db';
 import { dashpieAuth } from './supabaseAuth';
 import { SyncConflictRepository } from '../repositories/syncConflictRepository';
@@ -102,7 +102,8 @@ export class CloudSyncAdapter {
   }
 
   private async rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
-    const session = dashpieAuth.getStoredSession();
+    const restored = await dashpieAuth.restoreSession();
+    const session = restored ?? dashpieAuth.getStoredSession();
     if (!session?.access_token) throw new Error('Owner session is not available. Sign in to sync.');
     if (!this.isConfigured()) throw new Error('Supabase cloud sync is not configured.');
     const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
@@ -122,6 +123,59 @@ export class CloudSyncAdapter {
     return payload as T;
   }
 
+  async recoverCurrentDevice(): Promise<string> {
+    await this.db.open();
+    const current = await this.db.syncState.get('default');
+    if (!current) throw new Error('Local sync state is missing; device identity cannot be rotated safely.');
+    const nextDeviceId = crypto.randomUUID();
+    const existing = await this.db.deviceSessions.get(current.deviceId);
+    const now = new Date().toISOString();
+    await this.db.transaction('rw', [this.db.syncState, this.db.deviceSessions], async () => {
+      await this.db.deviceSessions.delete(current.deviceId);
+      await this.db.deviceSessions.put({
+        id: nextDeviceId,
+        label: existing?.label ?? 'This browser',
+        platform: existing?.platform ?? 'web',
+        appVersion: existing?.appVersion ?? '0.2.0',
+        lastSeenAt: now,
+        revokedAt: null,
+      });
+      await this.db.syncState.put({
+        ...current,
+        deviceId: nextDeviceId,
+        cloudConfigured: true,
+        lastError: null,
+      });
+    });
+    return nextDeviceId;
+  }
+
+  async listDevices(): Promise<DeviceSession[]> {
+    const rows = await this.rpc<Array<{
+      deviceId: string; label: string; platform: DeviceSession['platform'];
+      appVersion: string; lastSeenAt: string; revokedAt: string | null;
+    }>>('dashpie_list_devices', {});
+    return (rows ?? []).map((row) => ({
+      id: row.deviceId,
+      label: row.label,
+      platform: row.platform,
+      appVersion: row.appVersion,
+      lastSeenAt: row.lastSeenAt,
+      revokedAt: row.revokedAt,
+    }));
+  }
+
+  async revokeDevice(deviceId: string): Promise<void> {
+    const result = await this.rpc<{ success: boolean; errorCode?: string }>('dashpie_revoke_device', {
+      p_device_id: deviceId,
+    });
+    if (!result.success) {
+      throw new Error(result.errorCode === 'device_not_found'
+        ? 'Device was not found. Refresh the list and try again.'
+        : 'Device revocation was not completed.');
+    }
+  }
+
   async syncNow(): Promise<{ status: 'synced' | 'pending' | 'conflict' | 'error' | 'offline'; message: string }> {
     if (!navigator.onLine) return { status: 'offline', message: 'Offline. Changes remain safely queued on this device.' };
     if (!this.isConfigured()) return { status: 'error', message: 'Supabase cloud sync is not configured.' };
@@ -136,6 +190,13 @@ export class CloudSyncAdapter {
 
     await this.db.syncState.put({ ...state, ownerId: session.user.id, cloudConfigured: true, lastError: null });
     try {
+      // Empty batches still register/touch this device. This also registers a
+      // replacement identity after the owner explicitly recovers a revoked device.
+      await this.rpc<PushResponse>('dashpie_push_mutations', {
+        p_device_id: state.deviceId,
+        p_mutations: [],
+      });
+
       const pending = (await this.db.syncMutations.toArray())
         .filter((m) => m.status === 'pending' || m.status === 'syncing')
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -218,6 +279,7 @@ export class CloudSyncAdapter {
           .filter((m) => m.entityType === event.entityType &&
             (m.status === 'pending' || m.status === 'syncing' || m.status === 'conflict' || m.status === 'error'))
           .toArray();
+        dirty.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
         if (dirty.length > 0) {
           const localRecord = await table.get(event.entityId) as Record<string, unknown> | undefined;
