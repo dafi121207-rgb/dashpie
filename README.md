@@ -32,6 +32,7 @@ Data is currently local to the browser profile using IndexedDB. Export backups a
 - [Personal Roadmap](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [MVP Scope](docs/MVP-SCOPE.md)
+- [Phase 0 Audit Report](docs/PHASE-0-AUDIT.md)
 - [Database Model](docs/DATABASE.md)
 - [Offline Sync Protocol](docs/SYNC-PROTOCOL.md)
 - [ChatGPT MCP Integration](docs/CHATGPT-INTEGRATION.md)

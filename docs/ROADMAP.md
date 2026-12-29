@@ -3,13 +3,13 @@
 The roadmap is for one owner using one Windows laptop and one Android phone. No public SaaS, teams, or multi-user support.
 
 ## Phase 0 — Prototype validation
-- [ ] Clone repository and install dependencies from a clean environment.
-- [ ] Run typecheck and production build; fix all errors.
-- [ ] Inspect source against docs; tests must verify actual behavior, not claims.
-- [ ] Test project/task/note CRUD, refresh persistence, backup export/import.
-- [ ] Decide data migration policy before changing schemas.
+- [x] Clone repository and install dependencies from a clean environment.
+- [x] Run typecheck and production build; fix all errors (no compile errors; lockfile added).
+- [x] Inspect source against docs; tests must verify actual behavior, not claims (see `docs/PHASE-0-AUDIT.md`).
+- [x] Test project/task/note CRUD, refresh persistence, backup export (import missing; tracked for Phase 1).
+- [x] Decide data migration policy before changing schemas (versioned Dexie migrations preserving v1 rows).
 
-**Gate:** reproducible build and a written test result.
+**Gate:** reproducible build and a written test result (`docs/PHASE-0-AUDIT.md`).
 
 ## Phase 1 — Personal PWA foundation
 - [ ] Establish monorepo or a clear modular structure without needless packages.
