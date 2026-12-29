@@ -100,10 +100,10 @@ export class SyncConflictRepository {
         resolvedAt: null,
       };
       await this.db.syncConflicts.put(conflict);
-      const dirty = await this.db.syncMutations
+      const dirty = (await this.db.syncMutations
         .where('entityId').equals(input.entityId)
-        .filter((m) => m.entityType === input.entityType && (m.status === 'pending' || m.status === 'syncing' || m.status === 'conflict'))
-        .toArray();
+        .filter((m) => m.entityType === input.entityType && (m.status === 'pending' || m.status === 'syncing' || m.status === 'conflict' || m.status === 'error'))
+        .toArray()).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       for (const mutation of dirty) {
         await this.db.syncMutations.update(mutation.id, {
           status: 'conflict',
