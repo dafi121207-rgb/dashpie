@@ -19,7 +19,7 @@ export function SyncStatusModal({
   syncLabel: string;
   syncDetail: string;
   onLoadMutations: () => Promise<SyncMutation[]>;
-  onSyncNow: () => void;
+  onSyncNow: () => Promise<void>;
   syncing: boolean;
 }) {
   const [mutations, setMutations] = useState<SyncMutation[]>([]);
@@ -90,7 +90,7 @@ export function SyncStatusModal({
               <dd>{snapshot.syncState.cloudConfigured ? 'Connected' : 'Waiting for first sync'}</dd>
             </div>
           </dl>
-          <button type="button" className="auth-submit sync-now-button" onClick={onSyncNow} disabled={syncing || !navigator.onLine}>
+          <button type="button" className="auth-submit sync-now-button" onClick={() => void onSyncNow().then(() => onLoadMutations()).then(setMutations)} disabled={syncing || !navigator.onLine}>
             {syncing ? <RefreshCw size={16} className="auth-spin" /> : <Cloud size={16} />}
             {syncing ? 'Syncing…' : 'Sync now'}
           </button>
