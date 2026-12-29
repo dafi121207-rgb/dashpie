@@ -149,4 +149,27 @@ describe('Phase 2.4 durable conflict resolution', () => {
     expect((await secondDb.syncMutations.where('entityId').equals(serverNote.id).toArray()).every((m) => m.status === 'superseded')).toBe(true);
     secondDb.close();
   });
+  it('recovers a revoked local device identity without deleting workspace or outbox data', async () => {
+    const db = new DashpieDB(makeName());
+    await db.open();
+    await ensureWorkspaceSeeded(db);
+    const workspace = new WorkspaceRepository(db);
+    const note = await workspace.createNote({ title: 'Keep during recovery', body: 'Do not delete' });
+    const before = await db.syncState.get('default');
+    const oldId = before!.deviceId;
+    await db.deviceSessions.update(oldId, { revokedAt: new Date().toISOString() });
+
+    const adapter = new CloudSyncAdapter(db);
+    const replacementId = await adapter.recoverCurrentDevice();
+    const after = await db.syncState.get('default');
+
+    expect(replacementId).not.toBe(oldId);
+    expect(after?.deviceId).toBe(replacementId);
+    expect(await db.deviceSessions.get(oldId)).toBeUndefined();
+    expect((await db.deviceSessions.get(replacementId))?.revokedAt).toBeNull();
+    expect((await db.notes.get(note.id))?.body).toBe('Do not delete');
+    expect(await db.syncMutations.where('status').equals('pending').count()).toBeGreaterThan(0);
+    db.close();
+  });
+
 });
