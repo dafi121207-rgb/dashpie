@@ -1,6 +1,7 @@
 import type { SyncMutation } from '../domain/types';
 import { defaultDb, type DashpieDB } from '../repositories/db';
 import { dashpieAuth } from './supabaseAuth';
+import { SyncConflictRepository } from '../repositories/syncConflictRepository';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '');
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -40,7 +41,7 @@ function asMs(value: unknown, fallback: number): number {
   }
   return fallback;
 }
-function mapServerRecord(type: PullEvent['entityType'], raw: Record<string, unknown>): Record<string, unknown> {
+export function mapServerRecord(type: PullEvent['entityType'], raw: Record<string, unknown>): Record<string, unknown> {
   const now = new Date().toISOString();
   const createdAt = asIso(raw.created_at ?? raw.createdAt, now);
   const updatedAtIso = asIso(raw.updated_at ?? raw.updatedAtIso, createdAt);
@@ -91,7 +92,10 @@ function mapServerRecord(type: PullEvent['entityType'], raw: Record<string, unkn
 
 export class CloudSyncAdapter {
   readonly kind = 'cloud' as const;
-  constructor(private readonly db: DashpieDB = defaultDb) {}
+  private readonly conflicts: SyncConflictRepository;
+  constructor(private readonly db: DashpieDB = defaultDb) {
+    this.conflicts = new SyncConflictRepository(db);
+  }
 
   isConfigured(): boolean {
     return Boolean(SUPABASE_URL && SUPABASE_KEY && dashpieAuth.isConfigured());
@@ -121,7 +125,7 @@ export class CloudSyncAdapter {
   async syncNow(): Promise<{ status: 'synced' | 'pending' | 'conflict' | 'error' | 'offline'; message: string }> {
     if (!navigator.onLine) return { status: 'offline', message: 'Offline. Changes remain safely queued on this device.' };
     if (!this.isConfigured()) return { status: 'error', message: 'Supabase cloud sync is not configured.' };
-    const session = dashpieAuth.getStoredSession();
+    const session = await dashpieAuth.restoreSession();
     if (!session) return { status: 'error', message: 'Sign in before syncing this device.' };
 
     const state = await this.db.syncState.get('default');
@@ -162,17 +166,35 @@ export class CloudSyncAdapter {
           });
           throw error;
         }
-        await this.db.transaction('rw', this.db.syncMutations, async () => {
-          for (const result of response.results ?? []) {
-            const mutation = batch.find((item) => item.clientMutationId === result.clientMutationId);
-            if (!mutation) continue;
+        for (const result of response.results ?? []) {
+          const mutation = batch.find((item) => item.clientMutationId === result.clientMutationId);
+          if (!mutation) continue;
+          if (result.status === 'conflict' && result.serverRecord) {
+            const table = this.db.table(
+              mutation.entityType === 'widget' ? 'widgets' :
+              mutation.entityType === 'dashboard' ? 'dashboards' :
+              mutation.entityType === 'project' ? 'projects' :
+              mutation.entityType === 'task' ? 'tasks' : 'notes',
+            );
+            const localRecord = await table.get(mutation.entityId) as Record<string, unknown> | undefined;
+            const serverRecord = mapServerRecord(mutation.entityType, result.serverRecord);
+            await this.conflicts.record({
+              entityType: mutation.entityType,
+              entityId: mutation.entityId,
+              mutationId: mutation.id,
+              serverRevision: result.serverRevision ?? '0',
+              baseVersion: mutation.baseVersion,
+              localRecord: localRecord ?? JSON.parse(mutation.payloadJson) as Record<string, unknown>,
+              serverRecord,
+            });
+          } else {
             await this.db.syncMutations.update(mutation.id, {
               status: result.status === 'applied' ? 'synced' : result.status,
               appliedAt: result.status === 'applied' ? new Date().toISOString() : null,
               errorMessage: result.status === 'applied' ? null : result.errorCode ?? result.status,
             });
           }
-        });
+        }
         // Push acknowledgements do not advance the pull cursor: doing so could
         // skip remote events created on another device before this batch.
       }
@@ -184,19 +206,40 @@ export class CloudSyncAdapter {
       });
       let cursor = current?.lastCursor ?? '0';
       for (const event of pull.events ?? []) {
-        const localDirty = await this.db.syncMutations
-          .where('entityId').equals(event.entityId)
-          .filter((m) => m.status === 'pending' || m.status === 'syncing' || m.status === 'conflict')
-          .count();
-        if (localDirty > 0) break; // Do not advance past an event we cannot safely reconcile yet.
-        const table = this.db.table(event.entityType === 'widget' ? 'widgets' : event.entityType === 'dashboard' ? 'dashboards' : event.entityType === 'project' ? 'projects' : event.entityType === 'task' ? 'tasks' : 'notes');
+        const table = this.db.table(
+          event.entityType === 'widget' ? 'widgets' :
+          event.entityType === 'dashboard' ? 'dashboards' :
+          event.entityType === 'project' ? 'projects' :
+          event.entityType === 'task' ? 'tasks' : 'notes',
+        );
         const mapped = mapServerRecord(event.entityType, event.payload);
-        await this.db.transaction('rw', table, async () => {
-          const existing = await table.get(event.entityId) as Record<string, unknown> | undefined;
-          if (!existing || Number(existing.version ?? 0) < Number(mapped.version ?? event.entityVersion)) {
-            await table.put({ ...mapped, id: event.entityId });
-          }
-        });
+        const dirty = await this.db.syncMutations
+          .where('entityId').equals(event.entityId)
+          .filter((m) => m.entityType === event.entityType &&
+            (m.status === 'pending' || m.status === 'syncing' || m.status === 'conflict' || m.status === 'error'))
+          .toArray();
+
+        if (dirty.length > 0) {
+          const localRecord = await table.get(event.entityId) as Record<string, unknown> | undefined;
+          await this.conflicts.record({
+            entityType: event.entityType,
+            entityId: event.entityId,
+            mutationId: dirty[0].id,
+            serverRevision: event.revision,
+            baseVersion: dirty[0].baseVersion,
+            localRecord: localRecord ?? {},
+            serverRecord: mapped,
+          });
+        } else {
+          await this.db.transaction('rw', table, async () => {
+            const existing = await table.get(event.entityId) as Record<string, unknown> | undefined;
+            if (!existing || Number(existing.version ?? 0) < Number(mapped.version ?? event.entityVersion)) {
+              await table.put({ ...mapped, id: event.entityId });
+            }
+          });
+        }
+        // A dirty entity now has a durable conflict snapshot, so its event can be
+        // acknowledged without discarding either side. Resolution will enqueue a rebased mutation.
         cursor = event.revision;
       }
       const allPulled = (pull.events ?? []).length === 0 || cursor === pull.events[pull.events.length - 1]?.revision;
