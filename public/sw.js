@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
           const response = await fetch(request);
           if (response.ok) {
             const cache = await caches.open(CACHE_NAME);
-            event.waitUntil(cache.put(INDEX_URL, response.clone()));
+            await cache.put(INDEX_URL, response.clone()).catch(() => undefined);
           }
           return response;
         } catch {
@@ -77,7 +77,7 @@ self.addEventListener('fetch', (event) => {
       try {
         const response = await fetch(request);
         if (response.ok && response.type === 'basic') {
-          event.waitUntil(cache.put(request, response.clone()));
+          await cache.put(request, response.clone()).catch(() => undefined);
         }
         return response;
       } catch {
