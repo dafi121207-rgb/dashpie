@@ -17,35 +17,35 @@
 
   .dashboard-grid > .widget-card:nth-child(2),
   .cards-grid > .entity-card:nth-child(2),
-  .notes-list > .note-list-item:nth-child(2),
+  .notes-bento-grid > .sticky-note:nth-child(2),
   .library-grid > .library-card:nth-child(2) {
     animation-delay: 35ms;
   }
 
   .dashboard-grid > .widget-card:nth-child(3),
   .cards-grid > .entity-card:nth-child(3),
-  .notes-list > .note-list-item:nth-child(3),
+  .notes-bento-grid > .sticky-note:nth-child(3),
   .library-grid > .library-card:nth-child(3) {
     animation-delay: 70ms;
   }
 
   .dashboard-grid > .widget-card:nth-child(4),
   .cards-grid > .entity-card:nth-child(4),
-  .notes-list > .note-list-item:nth-child(4),
+  .notes-bento-grid > .sticky-note:nth-child(4),
   .library-grid > .library-card:nth-child(4) {
     animation-delay: 105ms;
   }
 
   .dashboard-grid > .widget-card:nth-child(5),
   .cards-grid > .entity-card:nth-child(5),
-  .notes-list > .note-list-item:nth-child(5),
+  .notes-bento-grid > .sticky-note:nth-child(5),
   .library-grid > .library-card:nth-child(5) {
     animation-delay: 140ms;
   }
 
   .dashboard-grid > .widget-card:nth-child(n + 6),
   .cards-grid > .entity-card:nth-child(n + 6),
-  .notes-list > .note-list-item:nth-child(n + 6),
+  .notes-bento-grid > .sticky-note:nth-child(n + 6),
   .library-grid > .library-card:nth-child(n + 6) {
     animation-delay: 175ms;
   }
@@ -117,7 +117,7 @@
   .dash-select-btn,
   .search-result-row,
   .mini-note-card,
-  .note-list-item,
+  .sticky-note,
   .compact-project-row,
   .compact-task-row,
   .deadline-row,
@@ -142,7 +142,7 @@
 
   .search-result-row:hover,
   .mini-note-card:hover,
-  .note-list-item:hover,
+  .sticky-note:hover,
   .compact-project-row:hover,
   .compact-task-row:hover,
   .deadline-row:hover,
@@ -179,7 +179,7 @@
   }
 }
 
-@keyframes dashpie-item-enter {
+@keyframes dashpie-sticky-enter {\n  from {\n    opacity: 0;\n    transform: rotate(var(--sticky-rotation, 0deg)) translateY(8px);\n  }\n\n  to {\n    opacity: 1;\n    transform: rotate(var(--sticky-rotation, 0deg)) translateY(0);\n  }\n}\n\n@keyframes dashpie-item-enter {
   from {
     opacity: 0;
     transform: translateY(4px);
@@ -246,7 +246,7 @@
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
   .dashboard-grid > .widget-card,
   .cards-grid > .entity-card,
-  .notes-list > .note-list-item,
+  .notes-bento-grid > .sticky-note,
   .library-grid > .library-card {
     animation-duration: 200ms;
     animation-delay: 0ms;
