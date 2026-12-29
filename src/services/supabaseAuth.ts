@@ -93,6 +93,8 @@ export const dashpieAuth = {
   async restoreSession(): Promise<DashpieSession | null> {
     let session = readSession();
     if (!session) return null;
+    // Previously authenticated devices may continue using their local workspace offline.
+    if (!navigator.onLine) return session;
 
     if (session.expires_at <= Math.floor(Date.now() / 1000) + 60) {
       try {
