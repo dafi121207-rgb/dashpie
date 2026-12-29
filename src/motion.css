@@ -179,7 +179,7 @@
   }
 }
 
-@keyframes dashpie-item-enter {
+@keyframes dashpie-sticky-enter {\n  from {\n    opacity: 0;\n    transform: rotate(var(--sticky-rotation, 0deg)) translateY(8px);\n  }\n\n  to {\n    opacity: 1;\n    transform: rotate(var(--sticky-rotation, 0deg)) translateY(0);\n  }\n}\n\n@keyframes dashpie-item-enter {
   from {
     opacity: 0;
     transform: translateY(4px);
