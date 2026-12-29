@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import Dexie from 'dexie';
 import { DashpieDB, ensureWorkspaceSeeded } from '../repositories/db';
 import { WorkspaceRepository } from '../repositories/workspaceRepository';
 import { SyncConflictRepository } from '../repositories/syncConflictRepository';
@@ -11,17 +12,42 @@ function makeName() {
 describe('Phase 2.4 durable conflict resolution', () => {
   it('upgrades a v2 local database to v3 without clearing workspace data', async () => {
     const name = makeName();
-    const v2 = new DashpieDB(name);
+    const v2 = new Dexie(name);
+    v2.version(1).stores({
+      projects: 'id, status, priority, updatedAt',
+      tasks: 'id, status, projectId, dueDate, updatedAt',
+      notes: 'id, updatedAt',
+      widgets: 'id, order',
+    });
+    v2.version(2).stores({
+      dashboards: 'id, isDefault, updatedAt, deletedAt',
+      widgets: 'id, dashboardId, type, order, updatedAt, deletedAt',
+      projects: 'id, status, priority, dueDate, archived, updatedAt, deletedAt',
+      tasks: 'id, status, priority, projectId, dueDate, updatedAt, deletedAt',
+      notes: 'id, projectId, updatedAt, deletedAt',
+      syncMutations: 'id, &clientMutationId, entityType, entityId, status, createdAt',
+      syncState: 'id',
+      deviceSessions: 'id, platform, lastSeenAt, revokedAt',
+      auditEvents: 'id, actor, entityType, entityId, createdAt',
+    });
     await v2.open();
-    await ensureWorkspaceSeeded(v2);
-    const workspace = new WorkspaceRepository(v2);
-    const note = await workspace.createNote({ title: 'Keep me', body: 'Existing local data' });
+    await v2.table('notes').add({
+      id: 'v2-note',
+      title: 'Keep me',
+      body: 'Existing local data',
+      projectId: null,
+      version: 2,
+      createdAt: new Date().toISOString(),
+      updatedAt: Date.now(),
+      updatedAtIso: new Date().toISOString(),
+      deletedAt: null,
+    });
     v2.close();
 
     const upgraded = new DashpieDB(name);
     await upgraded.open();
     await ensureWorkspaceSeeded(upgraded);
-    expect((await upgraded.notes.get(note.id))?.body).toBe('Existing local data');
+    expect((await upgraded.notes.get('v2-note'))?.body).toBe('Existing local data');
     expect(await upgraded.syncConflicts.count()).toBe(0);
     upgraded.close();
   });
