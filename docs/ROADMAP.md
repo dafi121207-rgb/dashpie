@@ -17,16 +17,20 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] Improve project/task/note UX, global search (`Ctrl+K`), deadline timeline view, safe Markdown preview, and `DESIGN.md` visual system.
 - [x] Add Dexie v1→v2 migration, form validation, empty/loading/error states, soft-delete trash/restore, and v1/v2 backup export/import.
 - [x] Add Vitest + `fake-indexeddb` automated tests and PR CI workflow (`.github/workflows/ci.yml`).
-- [ ] Add owner-only authentication and private cloud database (Phase 2).
+- [x] Establish local repository abstraction, transactional outbox, stable client mutation IDs, local entity versions and tombstones.
+- [ ] Add owner-only authentication UI/session integration (Phase 2).
 
-**Gate:** complete local PWA flows verified; cloud owner-only auth remains for Phase 2.
+**Gate:** complete local PWA flows verified; owner-only auth and cloud sync remain Phase 2.
 
 ## Phase 2 — Offline-first and sync
-- [ ] Local repository abstraction and durable outbox.
-- [ ] Stable UUIDs, client mutation IDs, server versions and sync cursors.
-- [ ] Idempotent retry, tombstones, conflict resolution.
-- [ ] Device list/revocation and last-sync status.
-- [ ] Test airplane mode, process kill, clock skew, duplicate retries, multi-device edits.
+- [x] Connect existing Supabase project; create owner-scoped cloud schema and RLS policies (see `docs/PHASE-2-STATUS.md`).
+- [x] Add cloud tables for dashboards, widgets, projects, tasks, notes, mutation idempotency, server revision events, devices and audit events.
+- [ ] Wire owner-only Supabase Auth; manually provision the single owner; verify sign-in/session persistence.
+- [ ] Implement atomic idempotent mutation push with optimistic concurrency and server-generated revisions.
+- [ ] Implement pull cursor and deterministic local Dexie reconciliation.
+- [ ] Add safe conflict retention and resolution (preserve both Notes versions).
+- [ ] Add device registration, last-seen status and revocation.
+- [ ] Test airplane mode, process kill, clock skew, duplicate retries and multi-device edits.
 
 **Gate:** same owner data converges across devices without silent loss or duplication.
 
