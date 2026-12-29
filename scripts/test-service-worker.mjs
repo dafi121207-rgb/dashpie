@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-const source = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
+const source = (await readFile(new URL('../public/sw.js', import.meta.url), 'utf8')).replace(
+  'const BUILD_ASSETS = []; // @generated',
+  "const BUILD_ASSETS = ['/dashpie/assets/app.js']; // @generated",
+);
 const listeners = new Map();
 const cacheStores = new Map();
 const deletedCaches = [];
