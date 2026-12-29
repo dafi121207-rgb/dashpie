@@ -173,10 +173,8 @@ export class CloudSyncAdapter {
             });
           }
         });
-        if (response.nextCursor) {
-          const current = await this.db.syncState.get('default');
-          if (current) await this.db.syncState.put({ ...current, lastCursor: response.nextCursor });
-        }
+        // Push acknowledgements do not advance the pull cursor: doing so could
+        // skip remote events created on another device before this batch.
       }
 
       const current = await this.db.syncState.get('default');
