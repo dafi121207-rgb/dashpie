@@ -1353,10 +1353,9 @@ button {
   grid-column: span 2;
 }
 
-.sticky-note::before {
-  content: '';
+.sticky-note-tape {
   position: absolute;
-  z-index: -1;
+  z-index: 1;
   top: 8px;
   left: 50%;
   width: 54px;
@@ -1365,11 +1364,13 @@ button {
   background: rgba(255, 255, 255, 0.42);
   border: 1px solid rgba(62, 55, 39, 0.08);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  pointer-events: none;
 }
 
 .sticky-note::after {
   content: '';
   position: absolute;
+  z-index: 3;
   right: 0;
   bottom: 0;
   width: 23px;
@@ -1391,6 +1392,13 @@ button {
 .sticky-note:focus-visible {
   outline: 2px solid var(--accent-lime);
   outline-offset: 4px;
+}
+
+.sticky-note-title,
+.sticky-note-body,
+.sticky-note-meta {
+  position: relative;
+  z-index: 2;
 }
 
 .sticky-note-title,
@@ -2081,9 +2089,7 @@ button {
     grid-column: span 8;
   }
 
-  .notes-split {
-    grid-template-columns: 1fr;
-  }
+  
 }
 
 /* ---- Mobile (< 768px) ---- */
