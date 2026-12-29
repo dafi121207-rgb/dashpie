@@ -28,6 +28,10 @@ export function AuthGate({ children }: AuthGateProps) {
   }, []);
 
   useEffect(() => {
+    if (!dashpieAuth.isConfigured()) {
+      setChecking(false);
+      return;
+    }
     void restore();
     const onStorage = (event: StorageEvent) => {
       if (event.key?.startsWith('dashpie.auth.session')) void restore();
@@ -62,6 +66,10 @@ export function AuthGate({ children }: AuthGateProps) {
       setSubmitting(false);
     }
   };
+
+  // Keep the local-first workspace usable when deployment environment variables are absent.
+  // The app remains local-only until the owner configures Supabase for that deployment.
+  if (!dashpieAuth.isConfigured()) return <>{children}</>;
 
   if (checking) {
     return (
