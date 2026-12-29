@@ -120,7 +120,7 @@ begin
     v_operation := v_item ->> 'operation';
     v_entity_id := coalesce(v_item ->> 'entityId', v_payload ->> 'id');
     v_client_mutation_id := v_item ->> 'clientMutationId';
-    v_base_version := case when coalesce(v_item ->> 'baseVersion', '0') ~ '^[0-9]{1,9}
+    v_base_version := case when coalesce(v_item ->> 'baseVersion', '0') ~ '^[0-9]{1,9}$' then coalesce((v_item ->> 'baseVersion')::integer, 0) else -1 end;
     v_ledger_id := null;
     v_current_version := null;
     v_current_record := null;
