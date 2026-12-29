@@ -123,6 +123,33 @@ export class CloudSyncAdapter {
     return payload as T;
   }
 
+  async recoverCurrentDevice(): Promise<string> {
+    await this.db.open();
+    const current = await this.db.syncState.get('default');
+    if (!current) throw new Error('Local sync state is missing; device identity cannot be rotated safely.');
+    const nextDeviceId = crypto.randomUUID();
+    const existing = await this.db.deviceSessions.get(current.deviceId);
+    const now = new Date().toISOString();
+    await this.db.transaction('rw', [this.db.syncState, this.db.deviceSessions], async () => {
+      await this.db.deviceSessions.delete(current.deviceId);
+      await this.db.deviceSessions.put({
+        id: nextDeviceId,
+        label: existing?.label ?? 'This browser',
+        platform: existing?.platform ?? 'web',
+        appVersion: existing?.appVersion ?? '0.2.0',
+        lastSeenAt: now,
+        revokedAt: null,
+      });
+      await this.db.syncState.put({
+        ...current,
+        deviceId: nextDeviceId,
+        cloudConfigured: true,
+        lastError: null,
+      });
+    });
+    return nextDeviceId;
+  }
+
   async listDevices(): Promise<DeviceSession[]> {
     const rows = await this.rpc<Array<{
       deviceId: string; label: string; platform: DeviceSession['platform'];
@@ -163,6 +190,13 @@ export class CloudSyncAdapter {
 
     await this.db.syncState.put({ ...state, ownerId: session.user.id, cloudConfigured: true, lastError: null });
     try {
+      // Empty batches still register/touch this device. This also registers a
+      // replacement identity after the owner explicitly recovers a revoked device.
+      await this.rpc<PushResponse>('dashpie_push_mutations', {
+        p_device_id: state.deviceId,
+        p_mutations: [],
+      });
+
       const pending = (await this.db.syncMutations.toArray())
         .filter((m) => m.status === 'pending' || m.status === 'syncing')
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
