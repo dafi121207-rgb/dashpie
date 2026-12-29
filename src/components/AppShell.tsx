@@ -68,6 +68,10 @@ export function AppShell({
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+
       {/* Desktop Top Navigation Bar */}
       <header className="topbar">
         <div className="topbar-left">
@@ -172,7 +176,7 @@ export function AppShell({
         </aside>
 
         {/* Main Content Surface */}
-        <main className="main-content" id="main-content">
+        <main className="main-content" id="main-content" tabIndex={-1}>
           {children}
         </main>
       </div>

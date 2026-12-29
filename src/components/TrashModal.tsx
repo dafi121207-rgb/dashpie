@@ -1,6 +1,7 @@
 import { RotateCcw, Trash2, X } from 'lucide-react';
 import type { Note, Project, Task } from '../domain/types';
 import { EmptyState } from './States';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 export function TrashModal({
   open,
@@ -27,13 +28,15 @@ export function TrashModal({
   onDeleteTaskForever: (id: string) => Promise<void>;
   onDeleteNoteForever: (id: string) => Promise<void>;
 }) {
+  const dialogRef = useDialogFocus<HTMLDivElement>(open);
+
   if (!open) return null;
 
   const total = projects.length + tasks.length + notes.length;
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="trash-title">
-      <div className="modal-panel">
+      <div ref={dialogRef} className="modal-panel" tabIndex={-1}>
         <div className="modal-header">
           <div>
             <h2 id="trash-title" className="modal-title">

@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { Download, Upload, AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import type { ParsedBackupResult } from '../domain/backup';
 import type { DashpieBackupV2 } from '../domain/types';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 export function BackupModal({
   open,
@@ -22,6 +23,7 @@ export function BackupModal({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const dialogRef = useDialogFocus<HTMLDivElement>(open);
 
   if (!open) return null;
 
@@ -85,7 +87,7 @@ export function BackupModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="backup-title">
-      <div className="modal-panel">
+      <div ref={dialogRef} className="modal-panel" tabIndex={-1}>
         <div className="modal-header">
           <div>
             <h2 id="backup-title" className="modal-title">
@@ -154,6 +156,7 @@ export function BackupModal({
                     type="button"
                     className={`filter-pill ${mode === 'merge' ? 'is-active' : ''}`}
                     onClick={() => setMode('merge')}
+                    aria-pressed={mode === 'merge'}
                   >
                     Merge (keep existing)
                   </button>
@@ -161,6 +164,7 @@ export function BackupModal({
                     type="button"
                     className={`filter-pill ${mode === 'replace' ? 'is-active' : ''}`}
                     onClick={() => setMode('replace')}
+                    aria-pressed={mode === 'replace'}
                   >
                     Replace all local data
                   </button>
@@ -186,13 +190,13 @@ export function BackupModal({
         </section>
 
         {error && (
-          <p className="form-error">
+          <p className="form-error" role="alert">
             <AlertTriangle size={15} aria-hidden="true" /> {error}
           </p>
         )}
 
         {statusMessage && (
-          <p className="status-success">
+          <p className="status-success" role="status" aria-live="polite">
             <CheckCircle2 size={15} aria-hidden="true" /> {statusMessage}
           </p>
         )}
