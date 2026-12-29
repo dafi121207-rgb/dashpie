@@ -14,16 +14,19 @@ export function DeviceManagementModal({
   currentDeviceId,
   onLoadDevices,
   onRevoke,
+  onRecoverCurrentDevice,
 }: {
   open: boolean;
   onClose: () => void;
   currentDeviceId: string;
   onLoadDevices: () => Promise<DeviceSession[]>;
   onRevoke: (deviceId: string) => Promise<void>;
+  onRecoverCurrentDevice: () => Promise<void>;
 }) {
   const [devices, setDevices] = useState<DeviceSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [confirmRecovery, setConfirmRecovery] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dialogRef = useDialogFocus<HTMLDivElement>(open);
@@ -43,6 +46,20 @@ export function DeviceManagementModal({
   useEffect(() => {
     if (open) void refresh();
   }, [open, onLoadDevices]);
+
+  const recoverCurrent = async () => {
+    setBusyId(currentDeviceId);
+    setError(null);
+    try {
+      await onRecoverCurrentDevice();
+      setConfirmRecovery(false);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Device recovery failed.');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const revoke = async (device: DeviceSession) => {
     setBusyId(device.id);
@@ -101,7 +118,19 @@ export function DeviceManagementModal({
                     </div>
                   </div>
                   <div className="device-card-action">
-                    {revoked ? (
+                    {revoked && current ? (
+                      confirmRecovery ? (
+                        <div className="device-confirm">
+                          <span className="muted-text"><AlertTriangle size={13} /> Create a new device identity? Local data and outbox stay intact.</span>
+                          <button type="button" className="btn btn-sm btn-primary" onClick={() => void recoverCurrent()} disabled={busyId === currentDeviceId}>
+                            {busyId === currentDeviceId ? 'Recovering…' : 'Confirm recovery'}
+                          </button>
+                          <button type="button" className="btn btn-sm btn-secondary" onClick={() => setConfirmRecovery(false)} disabled={busyId === currentDeviceId}>Cancel</button>
+                        </div>
+                      ) : (
+                        <button type="button" className="btn btn-sm btn-primary" onClick={() => setConfirmRecovery(true)}>Recover this device</button>
+                      )
+                    ) : revoked ? (
                       <span className="muted-text">Access revoked</span>
                     ) : current ? (
                       <span className="muted-text"><Check size={13} /> Active session protected</span>
@@ -122,7 +151,7 @@ export function DeviceManagementModal({
             })}
           </div>
         )}
-        <p className="muted-text device-safety-note">The currently signed-in device cannot revoke itself here. This prevents accidental lockout; another device can revoke it if necessary.</p>
+        <p className="muted-text device-safety-note">The current device cannot revoke itself. If it was revoked elsewhere, recover it with a new device identity; its local workspace and pending outbox remain intact.</p>
       </div>
     </div>
   );
