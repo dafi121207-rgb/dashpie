@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthGate } from './components/AuthGate';
 import { AppShell } from './components/AppShell';
 import { BackupModal } from './components/BackupModal';
@@ -34,6 +34,8 @@ function WorkspaceApp() {
   const [activeDashboardId, setActiveDashboardId] = useState<string | null>(null);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [online, setOnline] = useState<boolean>(navigator.onLine);
+  const [syncing, setSyncing] = useState(false);
+  const syncInFlight = useRef(false);
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
@@ -70,6 +72,26 @@ function WorkspaceApp() {
       window.removeEventListener('offline', updateOnline);
     };
   }, []);
+
+  const handleSyncNow = useCallback(async () => {
+    if (syncInFlight.current || !navigator.onLine || !syncAdapter.isConfigured()) return;
+    syncInFlight.current = true;
+    setSyncing(true);
+    try {
+      await syncAdapter.syncNow();
+      await refresh();
+    } finally {
+      syncInFlight.current = false;
+      setSyncing(false);
+    }
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!online || !syncAdapter.isConfigured()) return;
+    void handleSyncNow();
+    const interval = window.setInterval(() => void handleSyncNow(), 60_000);
+    return () => window.clearInterval(interval);
+  }, [online, handleSyncNow]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -324,6 +346,8 @@ function WorkspaceApp() {
             syncLabel={syncInfo.label}
             syncDetail={syncInfo.detail}
             onLoadMutations={loadMutations}
+            onSyncNow={() => void handleSyncNow()}
+            syncing={syncing}
           />
         </>
       )}
