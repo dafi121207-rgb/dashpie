@@ -279,6 +279,7 @@ export class CloudSyncAdapter {
           .filter((m) => m.entityType === event.entityType &&
             (m.status === 'pending' || m.status === 'syncing' || m.status === 'conflict' || m.status === 'error'))
           .toArray();
+        dirty.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
         if (dirty.length > 0) {
           const localRecord = await table.get(event.entityId) as Record<string, unknown> | undefined;
