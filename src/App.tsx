@@ -73,7 +73,7 @@ function WorkspaceApp() {
     };
   }, []);
 
-  const handleSyncNow = useCallback(async () => {
+  const handleSyncNow = useCallback(async (): Promise<void> => {
     if (syncInFlight.current || !navigator.onLine || !syncAdapter.isConfigured()) return;
     syncInFlight.current = true;
     setSyncing(true);
