@@ -29,9 +29,9 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] Implement owner-scoped, idempotent mutation push RPC with optimistic concurrency and server-generated revisions (server-side protocol; see `docs/PHASE-2.1-SYNC-RPC.md`).
 - [x] Implement owner-scoped pull cursor/revision-feed RPC.
 - [x] Wire authenticated browser push/pull RPC calls into the sync adapter, persist acknowledgements and apply clean remote events to Dexie.
-- [ ] Add safe conflict retention and resolution (preserve both Notes versions).
+- [x] Add safe conflict retention and resolution (preserve both Notes versions); see `docs/PHASE-2.4-CONFLICT-RESOLUTION.md`.
 - [x] Add server-side device registration, last-seen tracking, owner-only device listing and revocation RPCs (UI and recovery flow remain pending).
-- [ ] Add the Devices panel, revoke confirmation and safe recovery flow in the app.
+- [x] Add the Devices panel, revoke confirmation and local-data-preserving recovery flow; see `docs/PHASE-2.5-DEVICE-MANAGEMENT.md`.
 - [ ] Test airplane mode, process kill, clock skew, duplicate retries and multi-device edits.
 
 **Gate:** same owner data converges across devices without silent loss or duplication.
