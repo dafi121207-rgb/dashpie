@@ -142,13 +142,12 @@ export function DashboardView({
 
         <div className="page-actions">
           {dashboards.length > 1 && (
-            <div className="filter-pills" role="tablist" aria-label="Switch dashboard">
+            <div className="filter-pills" role="group" aria-label="Switch dashboard">
               {dashboards.map((d) => (
                 <button
                   key={d.id}
                   type="button"
-                  role="tab"
-                  aria-selected={d.id === activeDashboard.id}
+                  aria-pressed={d.id === activeDashboard.id}
                   className={`filter-pill ${d.id === activeDashboard.id ? 'is-active' : ''}`}
                   onClick={() => onSelectDashboard(d.id)}
                 >
