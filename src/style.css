@@ -2387,3 +2387,30 @@ button {
   .conflict-actions > button { flex:1 1 130px; }
   .conflict-card { padding:12px; }
 }
+
+
+/* ---- Phase 2.5 device management ---- */
+.sync-management-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.device-modal { max-height:88dvh; }
+.device-list { display:flex; flex-direction:column; gap:10px; }
+.device-card {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:14px; border:1px solid var(--border-subtle); border-radius:var(--radius-panel);
+  background:var(--surface-2);
+}
+.device-card-main { display:flex; align-items:flex-start; gap:12px; min-width:0; }
+.device-icon {
+  width:40px; height:40px; flex:0 0 40px; display:grid; place-items:center;
+  border-radius:12px; background:var(--surface-3); color:var(--accent-lime);
+}
+.device-card-copy { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.device-name-row { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+.device-card-copy .mono { overflow-wrap:anywhere; font-size:11px; }
+.device-card-action { display:flex; align-items:center; justify-content:flex-end; flex:0 0 auto; }
+.device-confirm { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; }
+.device-safety-note { margin:0; padding-top:10px; border-top:1px solid var(--border-subtle); }
+@media (max-width:640px) {
+  .device-card { align-items:flex-start; flex-direction:column; }
+  .device-card-action { width:100%; justify-content:flex-start; }
+  .device-confirm { justify-content:flex-start; }
+}
