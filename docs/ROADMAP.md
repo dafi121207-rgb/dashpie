@@ -26,8 +26,9 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] Connect existing Supabase project; create owner-scoped cloud schema and RLS policies (see `docs/PHASE-2-STATUS.md`).
 - [x] Add cloud tables for dashboards, widgets, projects, tasks, notes, mutation idempotency, server revision events, devices and audit events.
 - [x] Add owner-only Supabase Auth sign-in UI/session persistence and manually provision the single owner account; live sign-in verification remains pending.
-- [ ] Implement atomic idempotent mutation push with optimistic concurrency and server-generated revisions.
-- [ ] Implement pull cursor and deterministic local Dexie reconciliation.
+- [x] Implement owner-scoped, idempotent mutation push RPC with optimistic concurrency and server-generated revisions (server-side protocol; see `docs/PHASE-2.1-SYNC-RPC.md`).
+- [x] Implement owner-scoped pull cursor/revision-feed RPC.
+- [ ] Wire browser RPC calls into the sync adapter and apply remote events transactionally to Dexie.
 - [ ] Add safe conflict retention and resolution (preserve both Notes versions).
 - [ ] Add device registration, last-seen status and revocation.
 - [ ] Test airplane mode, process kill, clock skew, duplicate retries and multi-device edits.
