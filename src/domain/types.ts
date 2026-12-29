@@ -97,6 +97,26 @@ export interface SyncMutation {
   appliedAt: string | null;
 }
 
+export type SyncConflictStatus = 'unresolved' | 'resolved';
+export type SyncConflictResolution = 'keep-local' | 'keep-server' | 'merged';
+
+export interface SyncConflict {
+  id: string;
+  entityType: SyncEntityType;
+  entityId: string;
+  mutationId: string | null;
+  serverRevision: string;
+  baseVersion: number;
+  localVersion: number;
+  serverVersion: number;
+  localRecordJson: string;
+  serverRecordJson: string;
+  status: SyncConflictStatus;
+  resolution: SyncConflictResolution | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
 export interface SyncStateRecord {
   id: string; // singleton 'default'
   deviceId: string;
