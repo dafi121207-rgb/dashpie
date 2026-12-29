@@ -18,14 +18,14 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] Add Dexie v1→v2 migration, form validation, empty/loading/error states, soft-delete trash/restore, and v1/v2 backup export/import.
 - [x] Add Vitest + `fake-indexeddb` automated tests and PR CI workflow (`.github/workflows/ci.yml`).
 - [x] Establish local repository abstraction, transactional outbox, stable client mutation IDs, local entity versions and tombstones.
-- [ ] Add owner-only authentication UI/session integration (Phase 2).
+- [x] Add owner-only sign-in gate and persisted Supabase password session (Phase 2; live credential verification pending).
 
-**Gate:** complete local PWA flows verified; owner-only auth and cloud sync remain Phase 2.
+**Gate:** complete local PWA flows verified; cloud sync remains Phase 2.
 
 ## Phase 2 — Offline-first and sync
 - [x] Connect existing Supabase project; create owner-scoped cloud schema and RLS policies (see `docs/PHASE-2-STATUS.md`).
 - [x] Add cloud tables for dashboards, widgets, projects, tasks, notes, mutation idempotency, server revision events, devices and audit events.
-- [ ] Wire owner-only Supabase Auth; manually provision the single owner; verify sign-in/session persistence.
+- [x] Add owner-only Supabase Auth sign-in UI/session persistence and manually provision the single owner account; live sign-in verification remains pending.
 - [ ] Implement atomic idempotent mutation push with optimistic concurrency and server-generated revisions.
 - [ ] Implement pull cursor and deterministic local Dexie reconciliation.
 - [ ] Add safe conflict retention and resolution (preserve both Notes versions).
