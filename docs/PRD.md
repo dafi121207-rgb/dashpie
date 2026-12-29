@@ -128,6 +128,10 @@ Write tools after review:
 
 Avoid unrestricted delete tools. Prefer archive/soft-delete. For destructive or broad changes, require explicit confirmation in the app/server flow. Include owner scoping, input validation, rate limits, audit logging, token revocation, and strict data minimization.
 
+## 5A. Visual design direction
+
+The authoritative visual design system is the repository-root `DESIGN.md`, based on the owner's supplied dark analytics-dashboard reference. It defines a near-black canvas, charcoal widget surfaces, lime primary accent, orange semantic attention color, condensed display headings, Geist UI typography, tabular metric numerals, asymmetric dashboard grid, and a deliberate mobile re-composition. Google Stitch prompts and frontend implementation must follow `DESIGN.md`; do not fabricate metrics or activity. The reusable generation skill is `.agents/skills/taste-design/SKILL.md`.
+
 ## 6. Architecture direction
 
 - Shared UI/domain: React + TypeScript + Vite.
