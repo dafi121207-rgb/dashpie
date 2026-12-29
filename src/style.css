@@ -2128,7 +2128,8 @@ button {
   }
 
   .main-content {
-    padding: 18px 16px calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 24px);
+    /* Reserve room for both the account bar and the fixed bottom navigation. */
+    padding: 18px 16px calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 76px);
   }
 
   .dashboard-grid {
@@ -2342,4 +2343,11 @@ button {
 .auth-session-bar span { max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .auth-session-bar button { min-height:30px; display:inline-flex; align-items:center; gap:6px; padding:0 10px; border:1px solid var(--border-subtle); border-radius:var(--radius-pill); background:var(--surface-2); color:var(--text-primary); font-size:11px; }
 .auth-session-bar button:disabled { opacity:.5; }
-@media (max-width:480px) { .auth-card { padding:26px 22px; } .auth-session-bar { right:10px; bottom:10px; } }
+@media (max-width:767px) {
+  .auth-session-bar {
+    right:10px;
+    bottom:calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 8px);
+    max-width:calc(100vw - 20px);
+  }
+}
+@media (max-width:480px) { .auth-card { padding:26px 22px; } }
