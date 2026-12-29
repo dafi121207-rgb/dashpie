@@ -117,7 +117,7 @@
   .dash-select-btn,
   .search-result-row,
   .mini-note-card,
-  .note-list-item,
+  .sticky-note,
   .compact-project-row,
   .compact-task-row,
   .deadline-row,
@@ -142,7 +142,7 @@
 
   .search-result-row:hover,
   .mini-note-card:hover,
-  .note-list-item:hover,
+  .sticky-note:hover,
   .compact-project-row:hover,
   .compact-task-row:hover,
   .deadline-row:hover,
