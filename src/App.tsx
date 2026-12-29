@@ -346,7 +346,7 @@ function WorkspaceApp() {
             syncLabel={syncInfo.label}
             syncDetail={syncInfo.detail}
             onLoadMutations={loadMutations}
-            onSyncNow={() => void handleSyncNow()}
+            onSyncNow={handleSyncNow}
             syncing={syncing}
           />
         </>
