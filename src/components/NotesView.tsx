@@ -5,6 +5,22 @@ import type { Note, NoteInput, Project } from '../domain/types';
 import { MarkdownPreview } from './MarkdownPreview';
 import { EmptyState } from './States';
 
+const STICKY_TONES = ['butter', 'sage', 'cream', 'peach'] as const;
+
+function getStickyExcerpt(markdown: string) {
+  return markdown
+    .replace(/```[\s\S]*?```/g, 'Code snippet')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*>\s?/gm, '')
+    .replace(/[*_~`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 170);
+}
+
 export function NotesView({
   notes,
   projects,
@@ -22,9 +38,9 @@ export function NotesView({
   onUpdate: (id: string, patch: Partial<NoteInput>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
-  const activeNote = notes.find((n) => n.id === selectedNoteId) ?? null;
+  const activeNote = notes.find((note) => note.id === selectedNoteId) ?? null;
 
-  const [mode, setMode] = useState<'write' | 'preview'>('write');
+  const [mode, setMode] = useState<'write' | 'preview'>('preview');
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -32,7 +48,7 @@ export function NotesView({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const projectMap = new Map(projects.map((p) => [p.id, p]));
+  const projectMap = new Map(projects.map((project) => [project.id, project]));
 
   useEffect(() => {
     if (activeNote) {
@@ -54,29 +70,37 @@ export function NotesView({
     setError(null);
   };
 
-  const handleSave = async (e: FormEvent) => {
-    e.preventDefault();
+  const selectNote = (noteId: string) => {
+    setCreating(false);
+    setMode('preview');
+    setError(null);
+    onSelectNoteId(noteId);
+  };
+
+  const handleSave = async (event: FormEvent) => {
+    event.preventDefault();
     if (!title.trim()) {
       setError('Note title is required.');
       return;
     }
+
     setSaving(true);
     setError(null);
     try {
+      const input = {
+        title: title.trim(),
+        body,
+        projectId: projectId || null,
+      };
+
       if (creating || !activeNote) {
-        const created = await onCreate({
-          title: title.trim(),
-          body,
-          projectId: projectId || null,
-        });
+        const created = await onCreate(input);
         setCreating(false);
+        setMode('preview');
         onSelectNoteId(created.id);
       } else {
-        await onUpdate(activeNote.id, {
-          title: title.trim(),
-          body,
-          projectId: projectId || null,
-        });
+        await onUpdate(activeNote.id, input);
+        setMode('preview');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save note.');
@@ -85,13 +109,14 @@ export function NotesView({
     }
   };
 
-  const handleDelete = async (id: string) => {
-    await onDelete(id);
-    if (selectedNoteId === id) {
+  const handleDelete = async (noteId: string) => {
+    await onDelete(noteId);
+    if (selectedNoteId === noteId) {
       onSelectNoteId(null);
       setCreating(false);
       setTitle('');
       setBody('');
+      setProjectId('');
     }
   };
 
@@ -112,61 +137,86 @@ export function NotesView({
         </div>
       </div>
 
-      <div className="notes-split">
-        <div className="panel-card notes-sidebar">
-          <h2 className="section-label">All notes ({notes.length})</h2>
+      <div className={`notes-workspace ${editorVisible ? 'has-editor' : ''}`}>
+        <section className="panel-card notes-board" aria-labelledby="notes-board-title">
+          <div className="notes-board-head">
+            <div>
+              <h2 id="notes-board-title" className="section-label">
+                All notes ({notes.length})
+              </h2>
+              <p className="notes-board-hint">Your thoughts, pinned like paper on a desk.</p>
+            </div>
+          </div>
+
           {notes.length === 0 ? (
             <EmptyState
               icon={<FileText size={22} aria-hidden="true" />}
-              title="No notes yet"
-              description="Write personal docs, specs, or logs in Markdown."
+              title="Your board is empty"
+              description="Capture an idea, a reminder, or a longer Markdown note."
+              action={
+                <button type="button" className="btn btn-primary" onClick={startNew}>
+                  <Plus size={16} aria-hidden="true" />
+                  Pin your first note
+                </button>
+              }
             />
           ) : (
-            <div className="notes-list" role="listbox" aria-label="Notes list">
-              {notes.map((note) => {
-                const proj = note.projectId ? projectMap.get(note.projectId) : undefined;
+            <div className="notes-bento-grid" aria-label="Sticky notes">
+              {notes.map((note, index) => {
+                const project = note.projectId ? projectMap.get(note.projectId) : undefined;
+                const tone = STICKY_TONES[index % STICKY_TONES.length];
+                const excerpt = getStickyExcerpt(note.body);
                 const isSelected = !creating && activeNote?.id === note.id;
+
                 return (
                   <button
                     key={note.id}
                     type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    className={`note-list-item ${isSelected ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setCreating(false);
-                      onSelectNoteId(note.id);
-                    }}
+                    className={`sticky-note ${isSelected ? 'is-selected' : ''}`}
+                    data-tone={tone}
+                    data-tilt={index % 5}
+                    aria-pressed={isSelected}
+                    aria-label={`Open note: ${note.title}`}
+                    onClick={() => selectNote(note.id)}
                   >
-                    <span className="note-list-title">{note.title}</span>
-                    <span className="note-list-snippet">
-                      {note.body.replace(/\s+/g, ' ').slice(0, 80) || 'Empty note'}
+                    <span className="sticky-note-tape" aria-hidden="true" />
+                    <span className="sticky-note-title">{note.title}</span>
+                    <span className="sticky-note-body">
+                      {excerpt || 'A blank page waiting for an idea.'}
                     </span>
-                    <span className="note-list-meta mono muted-text">
-                      {proj ? `${proj.name} · ` : ''}
-                      {formatTimestamp(note.updatedAt)}
+                    <span className="sticky-note-meta">
+                      <span>{project?.name ?? 'Personal'}</span>
+                      <span>{formatTimestamp(note.updatedAt)}</span>
                     </span>
                   </button>
                 );
               })}
             </div>
           )}
-        </div>
+        </section>
 
-        <div className="panel-card notes-editor-panel">
-          {!editorVisible ? (
-            <EmptyState
-              icon={<FileText size={28} aria-hidden="true" />}
-              title="Select a note or start writing"
-              description="Notes support headings, bold, italic, links, checklists, blockquotes, and code blocks."
-              action={
-                <button type="button" className="btn btn-primary" onClick={startNew}>
-                  <Plus size={16} aria-hidden="true" />
-                  Create Markdown note
+        {editorVisible && (
+          <aside className="panel-card notes-editor-panel" aria-label="Note editor">
+            <div className="notes-editor-head">
+              <div>
+                <p className="section-label">{creating ? 'NEW NOTE' : 'NOTE DETAILS'}</p>
+                <p className="notes-editor-hint">
+                  {mode === 'preview' ? 'A paper-like reading view.' : 'Write in Markdown, save when ready.'}
+                </p>
+              </div>
+              {activeNote && !creating && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => void handleDelete(activeNote.id)}
+                  aria-label={`Move "${activeNote.title}" to trash`}
+                  title="Move to trash"
+                >
+                  <Trash2 size={16} aria-hidden="true" />
                 </button>
-              }
-            />
-          ) : (
+              )}
+            </div>
+
             <form className="note-editor-form" onSubmit={handleSave}>
               <div className="editor-toolbar">
                 <div className="filter-pills" role="tablist" aria-label="Note mode">
@@ -189,37 +239,21 @@ export function NotesView({
                     <Eye size={14} aria-hidden="true" /> Preview
                   </button>
                 </div>
-
-                <div className="row-actions">
-                  {activeNote && !creating && (
-                    <button
-                      type="button"
-                      className="icon-btn danger-hover"
-                      onClick={() => void handleDelete(activeNote.id)}
-                      aria-label={`Move "${activeNote.title}" to trash`}
-                      title="Move to trash"
-                    >
-                      <Trash2 size={16} aria-hidden="true" />
-                    </button>
-                  )}
-                  <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
-                    <Save size={15} aria-hidden="true" />
-                    Save
-                  </button>
-                </div>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
+                  <Save size={15} aria-hidden="true" />
+                  {saving ? 'Saving' : 'Save'}
+                </button>
               </div>
 
               <div className="form-grid">
                 <div className="field span-full">
-                  <label htmlFor="note-title" className="field-label">
-                    Title
-                  </label>
+                  <label htmlFor="note-title" className="field-label">Title</label>
                   <input
                     id="note-title"
                     type="text"
                     className="input"
                     value={title}
-                    onChange={(e) => setTitle(e.target.value)}
+                    onChange={(event) => setTitle(event.target.value)}
                     placeholder="Note title..."
                     required
                   />
@@ -233,14 +267,14 @@ export function NotesView({
                     id="note-project"
                     className="input"
                     value={projectId}
-                    onChange={(e) => setProjectId(e.target.value)}
+                    onChange={(event) => setProjectId(event.target.value)}
                   >
                     <option value="">No linked project</option>
                     {projects
-                      .filter((p) => !p.archived)
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
+                      .filter((project) => !project.archived)
+                      .map((project) => (
+                        <option key={project.id} value={project.id}>
+                          {project.name}
                         </option>
                       ))}
                   </select>
@@ -249,14 +283,12 @@ export function NotesView({
 
               {mode === 'write' ? (
                 <div className="field">
-                  <label htmlFor="note-body" className="field-label">
-                    Markdown content
-                  </label>
+                  <label htmlFor="note-body" className="field-label">Markdown content</label>
                   <textarea
                     id="note-body"
                     className="input textarea-lg mono"
                     value={body}
-                    onChange={(e) => setBody(e.target.value)}
+                    onChange={(event) => setBody(event.target.value)}
                     placeholder={'# Heading\n\n- [x] Done item\n- [ ] Next step\n\nWrite with **bold**, *italic*, `code`, and links.'}
                   />
                 </div>
@@ -274,8 +306,8 @@ export function NotesView({
                 </p>
               )}
             </form>
-          )}
-        </div>
+          </aside>
+        )}
       </div>
     </section>
   );
