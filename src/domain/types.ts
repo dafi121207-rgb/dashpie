@@ -90,11 +90,31 @@ export interface SyncMutation {
   operation: SyncOperation;
   baseVersion: number;
   payloadJson: string;
-  status: 'pending' | 'syncing' | 'synced' | 'conflict' | 'error';
+  status: 'pending' | 'syncing' | 'synced' | 'conflict' | 'error' | 'superseded';
   retryCount: number;
   errorMessage: string | null;
   createdAt: string;
   appliedAt: string | null;
+}
+
+export type SyncConflictStatus = 'unresolved' | 'resolved';
+export type SyncConflictResolution = 'keep-local' | 'keep-server' | 'merged';
+
+export interface SyncConflict {
+  id: string;
+  entityType: SyncEntityType;
+  entityId: string;
+  mutationId: string | null;
+  serverRevision: string;
+  baseVersion: number;
+  localVersion: number;
+  serverVersion: number;
+  localRecordJson: string;
+  serverRecordJson: string;
+  status: SyncConflictStatus;
+  resolution: SyncConflictResolution | null;
+  createdAt: string;
+  resolvedAt: string | null;
 }
 
 export interface SyncStateRecord {

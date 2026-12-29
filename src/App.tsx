@@ -3,6 +3,7 @@ import { AuthGate } from './components/AuthGate';
 import { AppShell } from './components/AppShell';
 import { BackupModal } from './components/BackupModal';
 import { DashboardView } from './components/DashboardView';
+import { ConflictResolutionModal } from './components/ConflictResolutionModal';
 import { DeadlinesView } from './components/DeadlinesView';
 import { NotesView } from './components/NotesView';
 import { ProjectsView } from './components/ProjectsView';
@@ -22,9 +23,10 @@ import type {
   WidgetSpan,
   WidgetType,
   WorkspaceSnapshot,
+  SyncConflictResolution,
 } from './domain/types';
 import { deriveSyncStatus } from './services/syncAdapter';
-import { syncAdapter, workspaceService } from './services/workspaceService';
+import { syncAdapter, syncConflictService, workspaceService } from './services/workspaceService';
 
 function WorkspaceApp() {
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
@@ -41,6 +43,7 @@ function WorkspaceApp() {
   const [backupOpen, setBackupOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
+  const [conflictOpen, setConflictOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -103,6 +106,7 @@ function WorkspaceApp() {
         setBackupOpen(false);
         setTrashOpen(false);
         setSyncOpen(false);
+        setConflictOpen(false);
         setLibraryOpen(false);
       }
     };
@@ -127,6 +131,12 @@ function WorkspaceApp() {
   };
 
   const loadMutations = useCallback(() => workspaceService.listMutations(40), []);
+  const loadConflicts = useCallback(() => syncConflictService.listUnresolved(), []);
+  const handleResolveConflict = useCallback(async (id: string, resolution: SyncConflictResolution, merged?: Record<string, unknown>) => {
+    await syncConflictService.resolve(id, resolution, merged);
+    await refresh();
+    if (navigator.onLine) await handleSyncNow();
+  }, [refresh, handleSyncNow]);
 
   const activeDashboard =
     snapshot?.dashboards.find((d) => d.id === activeDashboardId) ?? snapshot?.dashboards[0] ?? null;
@@ -348,6 +358,14 @@ function WorkspaceApp() {
             onLoadMutations={loadMutations}
             onSyncNow={handleSyncNow}
             syncing={syncing}
+            conflictCount={snapshot.conflictMutationsCount}
+            onOpenConflicts={() => { setSyncOpen(false); setConflictOpen(true); }}
+          />
+          <ConflictResolutionModal
+            open={conflictOpen}
+            onClose={() => setConflictOpen(false)}
+            onLoadConflicts={loadConflicts}
+            onResolve={handleResolveConflict}
           />
         </>
       )}

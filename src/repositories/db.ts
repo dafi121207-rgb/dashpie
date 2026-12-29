@@ -7,6 +7,7 @@ import type {
   Project,
   SyncMutation,
   SyncStateRecord,
+  SyncConflict,
   Task,
   WidgetInstance,
   WidgetSpan,
@@ -26,6 +27,7 @@ export class DashpieDB extends Dexie {
   syncState!: Table<SyncStateRecord, string>;
   deviceSessions!: Table<DeviceSession, string>;
   auditEvents!: Table<AuditEvent, string>;
+  syncConflicts!: Table<SyncConflict, string>;
 
   constructor(name = DEFAULT_DB_NAME) {
     super(name);
@@ -149,6 +151,20 @@ export class DashpieDB extends Dexie {
           });
         }
       });
+
+    // v3 adds durable conflict snapshots. Existing local outbox and entity rows are untouched.
+    this.version(3).stores({
+      dashboards: 'id, isDefault, updatedAt, deletedAt',
+      widgets: 'id, dashboardId, type, order, updatedAt, deletedAt',
+      projects: 'id, status, priority, dueDate, archived, updatedAt, deletedAt',
+      tasks: 'id, status, priority, projectId, dueDate, updatedAt, deletedAt',
+      notes: 'id, projectId, updatedAt, deletedAt',
+      syncMutations: 'id, &clientMutationId, entityType, entityId, status, createdAt',
+      syncState: 'id',
+      deviceSessions: 'id, platform, lastSeenAt, revokedAt',
+      auditEvents: 'id, actor, entityType, entityId, createdAt',
+      syncConflicts: 'id, entityType, entityId, mutationId, status, createdAt',
+    });
   }
 }
 

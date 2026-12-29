@@ -12,6 +12,8 @@ export function SyncStatusModal({
   onLoadMutations,
   onSyncNow,
   syncing,
+  conflictCount,
+  onOpenConflicts,
 }: {
   open: boolean;
   onClose: () => void;
@@ -21,6 +23,8 @@ export function SyncStatusModal({
   onLoadMutations: () => Promise<SyncMutation[]>;
   onSyncNow: () => Promise<void>;
   syncing: boolean;
+  conflictCount: number;
+  onOpenConflicts: () => void;
 }) {
   const [mutations, setMutations] = useState<SyncMutation[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -97,6 +101,11 @@ export function SyncStatusModal({
         </section>
 
         <section className="modal-section">
+          {conflictCount > 0 && (
+            <button type="button" className="btn btn-secondary" onClick={onOpenConflicts}>
+              Review {conflictCount} conflict{conflictCount === 1 ? '' : 's'}
+            </button>
+          )}
           <h3 className="section-label">Recent outbox mutations ({mutations.length})</h3>
           {loadError ? (
             <p className="form-error" role="alert">{loadError}</p>
