@@ -56,11 +56,11 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 ## Phase 4 — Android (Capacitor 8)
 - [x] 4.0 Audit existing PWA, Dexie, auth and sync paths; keep Node 22 compatible.
 - [x] 4.1 Add Capacitor runtime/config and isolate Android APIs behind a platform adapter.
-- [ ] 4.2 Generate and commit native Android Studio project; compile debug APK in CI.
+- [x] 4.2 Generate and commit native Android Studio project; compile debug APK in CI.
 - [x] 4.3 Configure dark splash screen and native status-bar style.
 - [x] 4.4 Handle Android back navigation and refresh/retry sync when app resumes.
 - [x] 4.5 Add Android safe-area handling while retaining responsive mobile layout.
-- [ ] 4.6 Verify APK build, PWA regression suite and native artifact workflow.
+- [x] 4.6 Verify APK build, PWA regression suite and native artifact workflow; unsigned debug APK artifact uploaded successfully.
 - [ ] 4.7 Add platform-appropriate secure session store and safe PWA-to-native data handoff.
 - [ ] 4.8 Create private release-signing key, build signed APK and complete physical phone acceptance.
 
