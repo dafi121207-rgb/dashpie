@@ -132,8 +132,7 @@ export class CloudSyncAdapter {
   }
 
   private async rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
-    const restored = await this.restore();
-    const session = restored ?? dashpieAuth.getStoredSession();
+    const session = await this.restore();
     if (!session?.access_token) throw new Error('Owner session is not available. Sign in to sync.');
     if (!this.isConfigured() || !this.supabaseUrl || !this.publishableKey) throw new Error('Supabase cloud sync is not configured.');
     const response = await this.fetcher(`${this.supabaseUrl}/rest/v1/rpc/${name}`, {
