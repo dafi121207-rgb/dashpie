@@ -10,6 +10,13 @@
     <title>Dashpie — Personal Workspace</title>
   </head>
   <body>
+    <script>
+      // Restore GitHub Pages SPA deep links after the 404.html redirect.
+      const pagesPath = new URLSearchParams(window.location.search).get('__gh_pages_path');
+      if (pagesPath && pagesPath.startsWith('/') && !pagesPath.startsWith('//')) {
+        window.history.replaceState(null, '', window.location.pathname + pagesPath.slice(1));
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
