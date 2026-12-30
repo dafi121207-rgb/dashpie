@@ -206,6 +206,146 @@ export class CloudSyncAdapter {
     }
   }
 
+  /**
+   * Repairs legacy outbox chains created before seeded dashboards/widgets were
+   * cloud-aware. The latest local record is the source of truth for a missing
+   * remote entity; old unsendable mutations are retained as superseded history.
+   */
+  private async recoverMissingDashboardAndWidgetSnapshots(): Promise<void> {
+    const all = await this.db.syncMutations.toArray();
+    const errors = all.filter((m) => m.status === 'error');
+    const dashboardIds = new Set<string>();
+    const widgetIds = new Set<string>();
+
+    for (const mutation of errors) {
+      if (mutation.errorMessage === 'entity_not_found' && mutation.entityType === 'dashboard') {
+        dashboardIds.add(mutation.entityId);
+      }
+      if (
+        (mutation.errorMessage === 'entity_not_found' || mutation.errorMessage === '23503') &&
+        mutation.entityType === 'widget'
+      ) {
+        widgetIds.add(mutation.entityId);
+        if (mutation.errorMessage === '23503') {
+          const widget = await this.db.widgets.get(mutation.entityId);
+          if (widget?.dashboardId) dashboardIds.add(widget.dashboardId);
+        }
+      }
+    }
+
+    const now = new Date().toISOString();
+    const createMutation = (
+      entityType: 'dashboard' | 'widget',
+      entityId: string,
+      payload: Record<string, unknown>,
+    ): SyncMutation => ({
+      id: crypto.randomUUID(),
+      clientMutationId: crypto.randomUUID(),
+      entityType,
+      entityId,
+      operation: 'create',
+      baseVersion: 0,
+      payloadJson: JSON.stringify(payload),
+      status: 'pending',
+      retryCount: 0,
+      errorMessage: null,
+      createdAt: now,
+      appliedAt: null,
+    });
+
+    // Parent dashboards must be recreated before widgets that reference them.
+    for (const dashboardId of dashboardIds) {
+      await this.db.transaction('rw', [this.db.dashboards, this.db.syncMutations], async () => {
+        const related = await this.db.syncMutations
+          .where('entityId').equals(dashboardId)
+          .filter((m) => m.entityType === 'dashboard')
+          .toArray();
+        if (related.some((m) => m.status === 'conflict')) return;
+
+        const local = await this.db.dashboards.get(dashboardId);
+        if (!local) return;
+        if (related.some((m) => m.operation === 'create' && m.status === 'synced')) return;
+
+        for (const mutation of related) {
+          if (mutation.status !== 'synced' && mutation.status !== 'superseded') {
+            await this.db.syncMutations.update(mutation.id, {
+              status: 'superseded',
+              errorMessage: 'Superseded by a full local dashboard snapshot after the server reported entity_not_found.',
+              appliedAt: now,
+            });
+          }
+        }
+
+        // The cloud INSERT path starts new entities at server version 1.
+        // Reset only the optimistic version metadata; keep all dashboard content.
+        const snapshot = { ...local, version: 1 };
+        await this.db.dashboards.put(snapshot);
+        await this.db.syncMutations.add(createMutation('dashboard', dashboardId, snapshot as unknown as Record<string, unknown>));
+      });
+    }
+
+    // Widgets with an orphaned create/update chain are compacted to their latest
+    // local snapshot. Missing local rows have no remaining user data to upload.
+    for (const widgetId of widgetIds) {
+      await this.db.transaction('rw', [this.db.widgets, this.db.syncMutations], async () => {
+        const related = await this.db.syncMutations
+          .where('entityId').equals(widgetId)
+          .filter((m) => m.entityType === 'widget')
+          .toArray();
+        if (related.some((m) => m.status === 'conflict')) return;
+
+        const local = await this.db.widgets.get(widgetId);
+        if (!local) {
+          for (const mutation of related) {
+            if (mutation.status === 'error') {
+              await this.db.syncMutations.update(mutation.id, {
+                status: 'superseded',
+                errorMessage: 'Superseded because this widget no longer exists in the local workspace.',
+                appliedAt: now,
+              });
+            }
+          }
+          return;
+        }
+        if (related.some((m) => m.operation === 'create' && m.status === 'synced')) return;
+        const parent = await this.db.dashboards.get(local.dashboardId);
+        if (!parent) return;
+
+        for (const mutation of related) {
+          if (mutation.status !== 'synced' && mutation.status !== 'superseded') {
+            await this.db.syncMutations.update(mutation.id, {
+              status: 'superseded',
+              errorMessage: 'Superseded by a full local widget snapshot after the server reported a missing entity or dashboard reference.',
+              appliedAt: now,
+            });
+          }
+        }
+
+        // The RPC INSERT starts the row at version 1. Rebase metadata to that
+        // server version while preserving title, layout, visibility and config.
+        const snapshot = { ...local, version: 1 };
+        await this.db.widgets.put(snapshot);
+        await this.db.syncMutations.add(createMutation('widget', widgetId, snapshot as unknown as Record<string, unknown>));
+        if (snapshot.deletedAt) {
+          await this.db.syncMutations.add({
+            id: crypto.randomUUID(),
+            clientMutationId: crypto.randomUUID(),
+            entityType: 'widget',
+            entityId: widgetId,
+            operation: 'soft_delete',
+            baseVersion: 1,
+            payloadJson: JSON.stringify({ id: widgetId, deletedAt: snapshot.deletedAt }),
+            status: 'pending',
+            retryCount: 0,
+            errorMessage: null,
+            createdAt: now,
+            appliedAt: null,
+          });
+        }
+      });
+    }
+  }
+
   async syncNow(): Promise<{ status: 'synced' | 'pending' | 'conflict' | 'error' | 'offline'; message: string }> {
     if (!this.online()) return { status: 'offline', message: 'Offline. Changes remain safely queued on this device.' };
     if (!this.isConfigured()) return { status: 'error', message: 'Supabase cloud sync is not configured.' };
@@ -227,10 +367,31 @@ export class CloudSyncAdapter {
         p_mutations: [],
       });
 
+      await this.recoverMissingDashboardAndWidgetSnapshots();
+
+      const dependencyRank = (mutation: SyncMutation): number => {
+        if (mutation.entityType === 'dashboard' && mutation.operation === 'create') return 0;
+        if (mutation.entityType === 'project' && mutation.operation === 'create') return 1;
+        if (mutation.operation === 'create') return 2;
+        return 3;
+      };
       const pending = (await this.db.syncMutations.toArray())
-        // Error mutations are retryable: a previous RPC may have failed transiently.
+        // Error mutations are retryable after safe orphan-snapshot recovery.
         .filter((m) => m.status === 'pending' || m.status === 'syncing' || m.status === 'error')
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        .sort((a, b) => {
+          if (a.entityType === b.entityType && a.entityId === b.entityId) {
+            if (a.operation === 'create' && b.operation !== 'create') return -1;
+            if (b.operation === 'create' && a.operation !== 'create') return 1;
+            if (a.baseVersion !== b.baseVersion) return a.baseVersion - b.baseVersion;
+          }
+          const rankDifference = dependencyRank(a) - dependencyRank(b);
+          if (rankDifference !== 0) return rankDifference;
+          const createdDifference = a.createdAt.localeCompare(b.createdAt);
+          if (createdDifference !== 0) return createdDifference;
+          const entityDifference = a.entityId.localeCompare(b.entityId);
+          if (entityDifference !== 0) return entityDifference;
+          return a.baseVersion - b.baseVersion;
+        });
       for (let offset = 0; offset < pending.length; offset += BATCH_SIZE) {
         const batch = pending.slice(offset, offset + BATCH_SIZE);
         await this.db.transaction('rw', this.db.syncMutations, async () => {
