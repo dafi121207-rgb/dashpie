@@ -58,6 +58,33 @@ jobs:
             Write-Host "$($_.Name) SHA256 $($hash.Hash)"
           }
 
+      - name: Smoke-test silent install, launch and uninstall
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -File | Select-Object -First 1
+          if (-not $installer) { throw "NSIS installer was not found." }
+
+          $installDir = Join-Path $env:RUNNER_TEMP "Dashpie-Smoke"
+          Start-Process -FilePath $installer.FullName -ArgumentList @("/S", "/D=$installDir") -Wait
+
+          $app = Get-ChildItem -Path $installDir -Filter "*.exe" -File -Recurse |
+            Where-Object { $_.Name -notlike "unins*" } |
+            Select-Object -First 1
+          if (-not $app) { throw "Installed Dashpie executable was not found." }
+
+          $process = Start-Process -FilePath $app.FullName -PassThru
+          Start-Sleep -Seconds 8
+          $process.Refresh()
+          if ($process.HasExited) { throw "Dashpie exited during the Windows launch smoke test." }
+          Stop-Process -Id $process.Id -Force
+
+          $uninstaller = Get-ChildItem -Path $installDir -Filter "unins*.exe" -File -Recurse |
+            Select-Object -First 1
+          if ($uninstaller) {
+            Start-Process -FilePath $uninstaller.FullName -ArgumentList "/S" -Wait
+          }
+          Write-Host "NSIS install, launch and uninstall smoke test passed."
+
       - name: Upload Windows installer and Rust lockfile
         uses: actions/upload-artifact@v4
         with:
