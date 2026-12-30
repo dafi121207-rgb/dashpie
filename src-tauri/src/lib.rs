@@ -20,6 +20,7 @@ pub fn run() {
         Some(Modifiers::CONTROL | Modifiers::SHIFT),
         Code::Space,
     );
+    let handler_shortcut = quick_search.clone();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::init(
@@ -30,7 +31,7 @@ pub fn run() {
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, shortcut, event| {
-                    if shortcut == &quick_search && event.state() == ShortcutState::Pressed {
+                    if shortcut == &handler_shortcut && event.state() == ShortcutState::Pressed {
                         show_main_window(app);
                         let _ = app.emit("dashpie:quick-search", ());
                     }
