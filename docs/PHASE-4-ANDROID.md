@@ -72,7 +72,7 @@ The repository now supports a manually triggered, privately signed release APK b
 - It validates that all secrets exist, decodes the keystore into the ephemeral GitHub-hosted runner, and checks the keystore password and alias before running Gradle.
 - Gradle configures the Android `release` signing config only when all signing environment variables are present. A release task fails early when they are missing; the existing debug build remains unchanged.
 - The workflow runs typecheck, regression tests, production web build, Capacitor sync and `assembleRelease`, then verifies the APK signature and publishes the APK plus its SHA-256 checksum as a 14-day Actions artifact.
-- The temporary keystore file is removed from the runner at the end of the job. The workflow does not create a GitHub Release or publish the APK publicly.
+- The temporary keystore file is removed from the runner at the end of the job. The workflow does not create a GitHub Release. Actions artifact access follows repository visibility; because this repository is currently public, anyone with repository read access can download the signed APK artifact during its 14-day retention. The APK contains application code, not workspace records; do not package personal data into it.
 
 ### Create and store the private key (Windows PowerShell)
 
