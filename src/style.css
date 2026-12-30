@@ -2530,3 +2530,23 @@ html.capacitor-android .auth-screen {
   padding-top: calc(24px + env(safe-area-inset-top, 0px));
   padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
+
+
+/* ---- Android secure-session and PWA handoff notice ---- */
+.backup-transfer-note {
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  padding:13px 14px;
+  border:1px solid rgba(184,230,90,.24);
+  border-radius:var(--radius-control);
+  background:rgba(184,230,90,.055);
+  color:var(--text-secondary);
+  font-size:12px;
+  line-height:1.55;
+}
+.backup-transfer-note strong {
+  color:var(--accent-lime);
+  font-size:13px;
+}
+.backup-transfer-note p { margin:0; }
