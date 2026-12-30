@@ -2470,3 +2470,43 @@ button {
 @media (prefers-reduced-motion:reduce) {
   .sync-pill.sync-syncing svg { animation:none; }
 }
+
+
+/* ---- Tauri desktop integration ---- */
+.desktop-settings-trigger { flex:0 0 auto; }
+.desktop-settings-panel { width:min(640px,calc(100vw - 32px)); max-height:min(88dvh,820px); }
+.desktop-preference-row {
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:13px 14px; border:1px solid var(--border-subtle);
+  border-radius:var(--radius-control); background:var(--surface-2);
+}
+.desktop-preference-copy { min-width:0; display:flex; flex-direction:column; gap:5px; }
+.desktop-preference-title {
+  display:flex; align-items:center; gap:8px; color:var(--text-primary);
+  font-size:13px; font-weight:650;
+}
+.desktop-preference-title svg { flex:0 0 auto; color:var(--accent-lime); }
+.desktop-preference-copy .muted-text { margin:0; font-size:11px; line-height:1.5; }
+.desktop-info-row {
+  display:flex; align-items:flex-start; gap:9px; padding:11px 13px;
+  border:1px solid var(--border-subtle); border-radius:var(--radius-control);
+  color:var(--text-secondary); font-size:11px; line-height:1.5;
+}
+.desktop-info-row svg { flex:0 0 auto; margin-top:1px; color:var(--accent-lime); }
+.desktop-info-row strong { color:var(--text-primary); }
+.desktop-test-notification { align-self:flex-start; }
+.desktop-window-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.desktop-shortcut-hint { margin:0; font-size:11px; }
+.desktop-shortcut-hint .search-kbd { margin:0 2px; }
+.desktop-settings-message {
+  margin:0; padding:11px 13px; border:1px solid rgba(184,230,90,.25);
+  border-radius:var(--radius-control); background:rgba(184,230,90,.06);
+  color:var(--accent-lime); font-size:12px;
+}
+@media (max-width:767px) {
+  .desktop-settings-trigger { display:none; }
+}
+@media (max-width:520px) {
+  .desktop-preference-row { align-items:flex-start; flex-direction:column; }
+  .desktop-preference-row > .btn { align-self:flex-end; }
+}
