@@ -1,6 +1,7 @@
 import { SecureStorage } from '@aparajita/capacitor-secure-storage';
 import { isAndroidNativeShell } from '../platform/android';
 import { createSessionPersistence } from './sessionPersistence';
+import { isSafeOAuthAuthorizationId, type OAuthAuthorizationResponse } from './oauthConsent';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '');
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -139,6 +140,44 @@ function toSession(payload: AuthResponse): DashpieSession {
 export const dashpieAuth = {
   isConfigured(): boolean {
     return Boolean(SUPABASE_URL && SUPABASE_KEY);
+  },
+
+  async getOAuthAuthorizationDetails(authorizationId: string): Promise<OAuthAuthorizationResponse> {
+    if (!isSafeOAuthAuthorizationId(authorizationId)) {
+      throw new Error('ID otorisasi tidak valid.');
+    }
+    const session = await this.restoreSession();
+    if (!session) throw new Error('Sesi Dashpie tidak ditemukan. Silakan masuk kembali.');
+    const details = await authRequest<OAuthAuthorizationResponse>(
+      `oauth/authorizations/${encodeURIComponent(authorizationId)}`,
+      undefined,
+      session.access_token,
+    );
+    if ('authorization_id' in details && details.user.id !== session.user.id) {
+      throw new Error('Permintaan OAuth ini tidak ditujukan untuk akun Dashpie yang sedang masuk.');
+    }
+    return details;
+  },
+
+  async approveOAuthAuthorization(authorizationId: string): Promise<{ redirect_url: string }> {
+    return this.submitOAuthDecision(authorizationId, 'approve');
+  },
+
+  async denyOAuthAuthorization(authorizationId: string): Promise<{ redirect_url: string }> {
+    return this.submitOAuthDecision(authorizationId, 'deny');
+  },
+
+  async submitOAuthDecision(authorizationId: string, action: 'approve' | 'deny'): Promise<{ redirect_url: string }> {
+    if (!isSafeOAuthAuthorizationId(authorizationId)) {
+      throw new Error('ID otorisasi tidak valid.');
+    }
+    const session = await this.restoreSession();
+    if (!session) throw new Error('Sesi Dashpie tidak ditemukan. Silakan masuk kembali.');
+    return authRequest<{ redirect_url: string }>(
+      `oauth/authorizations/${encodeURIComponent(authorizationId)}/consent`,
+      { action },
+      session.access_token,
+    );
   },
 
   async signIn(email: string, password: string): Promise<DashpieSession> {
