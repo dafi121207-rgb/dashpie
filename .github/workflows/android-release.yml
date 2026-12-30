@@ -50,6 +50,7 @@ jobs:
           fi
 
           keystore_file="$RUNNER_TEMP/dashpie-release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$keystore_file" >> "$GITHUB_ENV"
           if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore_file"; then
             echo "ANDROID_KEYSTORE_BASE64 is not valid base64."
             exit 1
@@ -67,7 +68,6 @@ jobs:
             exit 1
           fi
 
-          echo "ANDROID_KEYSTORE_PATH=$keystore_file" >> "$GITHUB_ENV"
           echo "Release signing secrets and keystore were validated."
 
       - name: Setup Node.js
