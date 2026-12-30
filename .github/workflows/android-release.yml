@@ -44,7 +44,7 @@ jobs:
           [[ -n "${ANDROID_KEY_PASSWORD:-}" ]] || missing+=("ANDROID_KEY_PASSWORD")
 
           if (( ${#missing[@]} > 0 )); then
-            printf 'Missing required GitHub Actions secrets: %s\\n' "${missing[*]}"
+            echo "Missing required GitHub Actions secrets: ${missing[*]}"
             echo "Add all four repository secrets before running Android Release."
             exit 1
           fi
