@@ -7,3 +7,5 @@ dist
 !.env.production
 src-tauri/target
 android/.gradle
+
+src-tauri/icons/

@@ -36,19 +36,23 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] Add automated sync-status tests for offline, active sync, transport/session error and conflict priority.
 - [x] Make sync status reflect in-flight work and transport/session errors; show last successful sync, queue/failure/conflict counts and recent mutation activity (see `docs/PHASE-2.7-SYNC-UX.md`).
 - [x] Add automated Phase 2.8 checks for interrupted-sync recovery, restored sessions, ambiguous idempotent replay, rejected RPC mutations, revoked devices, concurrent edit conflicts and clock-skew dependency ordering.
-- [ ] Complete the physical Windows laptop + Android matrix: airplane mode, process kill, expired session, clock skew, revoked-device recovery and concurrent multi-device edits (see `docs/PHASE-2.8-CROSS-DEVICE-VALIDATION.md`).
+- [x] Complete the physical Windows laptop + Android offline/reconnect and cross-device acceptance check (owner-confirmed).
+- [x] Add the automated Phase 2.8 regression suite and retain it in CI (see `docs/PHASE-2.8-CROSS-DEVICE-VALIDATION.md`).
 
 **Gate:** same owner data converges across devices without silent loss or duplication.
 
-## Phase 3 — Windows desktop
-- [ ] Add Tauri 2 shell around shared web frontend.
-- [ ] Add app icon, window behavior, deep links, secure token storage.
-- [ ] Decide per-user installation; prefer no admin rights for personal use.
-- [ ] Build NSIS `-setup.exe` and/or MSI on a Windows runner.
-- [ ] Test install, launch, update, uninstall, offline behavior.
+## Phase 3 — Windows desktop (Tauri 2)
 
-**Gate:** Windows installer installs and updates on the owner's laptop.
+- [x] 3.0 Audit and choose the Tauri 2 shell; keep React, Dexie, Auth and sync shared with the PWA.
+- [x] 3.1 Add the Tauri 2 Rust runtime, Vite integration and restricted desktop capabilities.
+- [x] 3.2 Add native window sizing, minimize/maximize, close-to-tray behavior and tray Open/Quit commands.
+- [x] 3.3 Add global `Ctrl+Shift+Space` shortcut to restore Dashpie and open search.
+- [x] 3.4 Add opt-in Windows native notifications and deduplicated task deadline reminders.
+- [x] 3.5 Add opt-in Windows autostart and background tray lifecycle.
+- [x] 3.6 Add Windows NSIS per-user installer build workflow.
+- [ ] 3.7 Validate Windows compile, installer install/launch/uninstall and run the physical laptop acceptance checklist.
 
+**Gate:** Windows installer builds and installs as a per-user app; tray, notification, autostart, offline behavior and Supabase sync are verified on the owner's laptop. See `docs/PHASE-3-DESKTOP.md`.
 ## Phase 4 — Android
 - [ ] Add Capacitor Android shell.
 - [ ] Verify Android back button, keyboard, status/navigation bars, file/notification permissions.

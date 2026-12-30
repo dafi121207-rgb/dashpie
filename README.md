@@ -1,24 +1,30 @@
 # Dashpie
 
-**A private, single-user all-in-one workspace for one Windows laptop and one Android phone.**
+**A private, single-owner all-in-one workspace for one Windows laptop and one Android phone.**
 
-Dashpie is intended to combine dashboards/widgets, projects, tasks, notes, deadlines, offline-first data, and secure sync between the owner's devices. ChatGPT may be connected as an optional custom MCP plugin from a supported web account; the app itself does not require an AI service.
+Dashpie combines dashboards/widgets, projects, tasks, Markdown notes, deadlines, offline-first local data, and owner-scoped cloud synchronization.
 
-## Project status
-The repository is now at **v0.2.0 (Phase 1 local PWA core)**. It includes the modular dashboard/widget engine, full project/task/Markdown-note/deadline CRUD, global search (`Ctrl+K`), backup export/import (v1 & v2), soft-delete trash/restore, transactional Dexie v2 outbox (`syncMutations`), strict `DESIGN.md` visual system with self-hosted typography, Vitest tests, and PR CI workflow.
+## Current status
 
-Phase 2 is in progress: Supabase owner-scoped schema/RLS, a private single-owner allowlist, and a React sign-in/session gate are implemented on the Phase 2 branch. Live credential verification and cloud push/pull sync are still pending. Tauri Windows installer, Capacitor Android APK, ChatGPT custom MCP server, and tag-driven release automation remain planned (Phases 3–6).
+- **Web:** offline-first PWA deployed with Supabase owner authentication, cloud push/pull, conflict resolution, device management and sync activity UI.
+- **Windows:** Tauri 2 desktop shell is being built. See [Phase 3 Desktop](docs/PHASE-3-DESKTOP.md).
+- **Android:** the existing PWA remains available; a dedicated native package is planned for Phase 4.
+- **AI:** optional ChatGPT integration is separate from the core app and is not required for workspace use.
 
-## Run locally
+## Web PWA
 
-Requirements: Node.js 20+ and npm.
+Open the hosted PWA:
+
+https://dafi121207-rgb.github.io/dashpie/
+
+Local development:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Production check:
+Verification:
 
 ```bash
 npm run typecheck
@@ -26,25 +32,58 @@ npm test
 npm run build
 ```
 
-Data is stored locally in IndexedDB (`dashpie-local`, schema v2); cloud push/pull sync is not yet active. To enable the owner sign-in gate locally, copy `.env.example` to `.env.local` and set the Supabase project URL and publishable key. Do not put a database password or secret/service-role key in any `VITE_*` variable. Export backups regularly and keep them private.
+## Windows desktop (Tauri 2)
+
+Requirements:
+- Node.js 22+ and npm.
+- Rust stable (Tauri v2 desktop plugins currently require Rust 1.94+).
+- Microsoft C++ Build Tools with the Desktop development with C++ workload.
+- Microsoft Edge WebView2 Runtime (already present on supported Windows 10/11 installations).
+
+Start the native development app:
+
+```bash
+npm ci
+npm run tauri:dev
+```
+
+Build the per-user NSIS installer:
+
+```bash
+npm run tauri:build
+```
+
+The generated installer is placed under `src-tauri/target/release/bundle/nsis/`. The Windows CI workflow also uploads the installer as a temporary artifact. Current builds are not Authenticode-signed.
+
+## Desktop behavior
+
+- Closing the main window hides Dashpie in the system tray.
+- The tray menu provides Open Dashpie and Quit Dashpie.
+- `Ctrl+Shift+Space` brings Dashpie forward and opens global search.
+- Autostart and deadline notifications are opt-in from Desktop Settings.
+- Tauri does not register the web PWA service worker.
+
+## Data and security
+
+- Local workspace data remains in Dexie/IndexedDB and is not reset by desktop packaging.
+- The Tauri shell shares the existing React services, local outbox, Supabase auth and sync protocol.
+- Cloud access remains owner-scoped and enforced by Supabase RLS/RPCs.
+- Browser code contains only the Supabase URL and publishable key. Never add a service-role key, database password or signing private key to a `VITE_*` variable or repository.
+- Export backups regularly and keep them private.
 
 ## Product documentation
-- [Design System](DESIGN.md) — visual tokens, layout, components, responsive behavior, and Google Stitch guidance.
-- [Taste Design Skill](.agents/skills/taste-design/SKILL.md) — reusable instructions for generating and maintaining DESIGN.md.
-- [Product Requirements Document](docs/PRD.md)
+
+- [Design System](DESIGN.md)
+- [Product Requirements](docs/PRD.md)
 - [Personal Roadmap](docs/ROADMAP.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [MVP Scope](docs/MVP-SCOPE.md)
-- [Phase 0 Audit Report](docs/PHASE-0-AUDIT.md)
-- [Phase 1 Verification Report](docs/PHASE-1-VERIFICATION.md)
+- [Phase 2.8 validation](docs/PHASE-2.8-CROSS-DEVICE-VALIDATION.md)
+- [Phase 3 Desktop](docs/PHASE-3-DESKTOP.md)
 - [Database Model](docs/DATABASE.md)
 - [Offline Sync Protocol](docs/SYNC-PROTOCOL.md)
-- [ChatGPT MCP Integration](docs/CHATGPT-INTEGRATION.md)
 - [Build and Releases](docs/RELEASES.md)
 - [Security Notes](docs/SECURITY.md)
 
-## Distribution target
-Use GitHub Releases to attach downloadable Windows installers (.msi/.exe) and signed Android APKs. Use Actions artifacts for temporary CI output. GitHub Packages is not intended for these installer files.
-
 ## Privacy model
-Dashpie is for one owner. No team features, public sign-up or shared workspaces are planned. Every cloud/MCP request must be bound to the owner's identity. ChatGPT is optional and receives only the data requested through authorized tools.
+
+Dashpie is designed for one owner. No teams, public signup or shared workspaces are planned. Each cloud operation is bound to the owner's identity. ChatGPT is optional and receives only data requested through an authorized integration.

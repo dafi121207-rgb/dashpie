@@ -16,7 +16,8 @@ import './accessibility.css';
 import './style.css';
 import './motion.css';
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Tauri uses its own asset protocol and must not register the web PWA service worker.
+if ('serviceWorker' in navigator && import.meta.env.PROD && !('__TAURI_INTERNALS__' in window)) {
   window.addEventListener('load', () => {
     const baseUrl = import.meta.env.BASE_URL;
     navigator.serviceWorker.register(`${baseUrl}sw.js`, { scope: baseUrl }).catch(() => undefined);

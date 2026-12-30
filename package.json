@@ -9,7 +9,10 @@
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -b --pretty",
     "test": "vitest run && node scripts/test-service-worker.mjs",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "tauri:icon": "npx --yes @tauri-apps/cli@2.13.1 icon public/icon.svg",
+    "tauri:dev": "npm run tauri:icon && npx --yes @tauri-apps/cli@2.13.1 dev",
+    "tauri:build": "npm run tauri:icon && npx --yes @tauri-apps/cli@2.13.1 build"
   },
   "dependencies": {
     "@fontsource-variable/caveat": "^5.3.0",

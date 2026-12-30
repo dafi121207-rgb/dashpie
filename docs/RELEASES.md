@@ -34,3 +34,12 @@ Prefer a per-user installer for this personal project; avoid requiring administr
 - https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts
 - https://v2.tauri.app/distribute/windows-installer/
 - https://capacitorjs.com/docs/v8/basics/workflow
+
+
+## Current Windows desktop build
+
+- Phase 3 uses a Tauri 2 Rust shell and a Windows `windows-latest` GitHub Actions runner.
+- NSIS builds are per-user and do not require elevation by default.
+- Pull request and main branch builds are temporary Actions artifacts, not stable public releases.
+- Current personal builds are not Authenticode-signed. Add a certificate and protect its private key in repository Actions secrets before distributing signed production installers.
+- Tauri's updater is not enabled yet because it requires a generated public key and a securely stored private signing key. Do not enable updater artifacts without preserving that key.
