@@ -63,22 +63,25 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] 4.6 Verify APK build, PWA regression suite and native artifact workflow; unsigned debug APK artifact uploaded successfully.
 - [x] 4.7 Add platform-appropriate secure session store and safe PWA-to-native data handoff; Android Keystore migration, fail-closed behavior and cloud-first transfer guidance are implemented and CI-verified.
 - [x] 4.8A Add a manual Android release workflow, private Gradle signing configuration, secret validation and APK signature/checksum verification.
-- [ ] 4.8B Generate and securely back up the private release key; configure the four GitHub Actions repository secrets.
-- [ ] 4.8C Run the signed release build and verify/install its APK artifact.
+- [x] 4.8B Generate and securely back up the private release key; configure the four GitHub Actions repository secrets.
+- [x] 4.8C Run the signed release build and verify/install its APK artifact.
 - [ ] 4.8D Complete physical Android acceptance: clean install, sign-in, session persistence, offline CRUD, reconnect sync and PWA-to-Android convergence.
 
 **Gate:** signed APK installs and personal core flows work on the physical phone. The Android app uses a different WebView origin from the hosted PWA, so local IndexedDB and localStorage are not automatically shared; complete cloud sync or export/import backup before switching devices. See `docs/PHASE-4-ANDROID.md`.
 
-## Phase 5 — ChatGPT custom connector
-- [ ] Confirm ChatGPT account/workspace eligibility before committing to the connection UI.
-- [ ] Deploy remote HTTPS MCP endpoint separately from mobile/desktop binary.
-- [ ] Implement OAuth and single-owner scopes.
-- [ ] Start with read-only tools; test injection, data minimization and access-control boundaries.
-- [ ] Add narrowly scoped write tools with confirmation and audit logging.
-- [ ] Create/install custom plugin and test it in ChatGPT web.
-- [ ] Document that the current ChatGPT custom MCP feature is not available in the ChatGPT mobile app.
+## Phase 5 — External MCP connectors (Claude + ChatGPT)
+- [x] 5.1 Define the remote MCP architecture, OAuth 2.1 model, owner binding, and read-only-first rollout.
+- [x] 5.2A Audit the live Supabase project, RLS policies, grants, RPC trust boundaries, Edge Functions, and repository configuration (see `docs/PHASE-5.2-SUPABASE-AUTH-AUDIT.md`).
+- [ ] 5.2B Verify OAuth Server enablement, authorization/consent path, dynamic registration setting, and active JWT signing algorithm in the Supabase Dashboard.
+- [ ] 5.2C Recover and commit the reviewed local Supabase config/migration baseline before changing hosted Auth or database configuration.
+- [ ] 5.2D Review and test the private owner-config RLS remediation without disrupting existing owner RPCs.
+- [ ] 5.3 Build and deploy the authenticated remote HTTPS MCP Edge Function.
+- [ ] 5.4 Add OAuth-client-aware RLS so direct Dashpie sessions retain CRUD while approved MCP clients are read-only.
+- [ ] 5.5 Register read-only tools for workspace summary, projects, tasks, notes, and deadlines; test data minimization and prompt-injection boundaries.
+- [ ] 5.6 Test the endpoint with MCP Inspector and a supported Claude/ChatGPT client, then document setup and revocation.
+- [ ] 5.7 Add narrowly scoped write tools with explicit confirmation and audit logging only after read-only security tests pass.
 
-**Gate:** only an eligible ChatGPT web client can read/update the owner's data under explicit authorization.
+**Gate:** each approved MCP client authenticates as the owner but has only its explicitly granted permissions; the Dashpie Android/Windows/PWA clients retain their existing functionality.
 
 ## Phase 6 — Repeatable GitHub releases
 - [ ] Add CI for typecheck, tests and PWA build.
