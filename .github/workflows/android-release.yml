@@ -62,7 +62,7 @@ jobs:
           chmod 600 "$keystore_file"
 
           if ! keytool -list -keystore "$keystore_file" \
-            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD \
             -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
             echo "Keystore/password/alias validation failed. Check the private signing secrets."
             exit 1
