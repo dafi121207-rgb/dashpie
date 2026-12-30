@@ -230,6 +230,68 @@ describe('Phase 2.8 cross-device reliability gates', () => {
     expect((await db.syncMutations.get(mutation!.id))?.status).toBe('synced');
   });
 
+  it('stores a revoked-device response as an actionable sync error', async () => {
+    const { db } = await createWorkspace();
+    const fetcher: typeof fetch = async (input) => {
+      if (rpcName(input) === 'dashpie_push_mutations') {
+        return jsonResponse({ message: 'This device has been revoked' }, 403);
+      }
+      return jsonResponse({ events: [], nextCursor: '0' });
+    };
+
+    const result = await adapter(db, { fetcher }).syncNow();
+
+    expect(result.status).toBe('error');
+    expect(result.message).toContain('This device has been revoked');
+    expect((await db.syncState.get('default'))?.lastError).toContain('revoked');
+  });
+
+  it('preserves the local snapshot and records both versions when a concurrent device edit is rejected', async () => {
+    const { db, workspace } = await createWorkspace();
+    const note = await workspace.createNote({ title: 'Two-device edit', body: 'Laptop version' });
+    const mutation = await db.syncMutations.where('entityId').equals(note.id).first();
+    expect(mutation).toBeDefined();
+
+    const fetcher: typeof fetch = async (input, init) => {
+      if (rpcName(input) === 'dashpie_push_mutations') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          p_mutations?: Array<{ clientMutationId: string }>;
+        };
+        const batch = body.p_mutations ?? [];
+        return jsonResponse({
+          results: batch.map((item) => ({
+            clientMutationId: item.clientMutationId,
+            status: 'conflict',
+            serverRevision: '99',
+            errorCode: 'version_conflict',
+            serverRecord: {
+              id: note.id,
+              title: 'Two-device edit',
+              content_md: 'Android version',
+              project_id: null,
+              version: 2,
+              created_at: note.createdAt,
+              updated_at: '2026-12-30T03:00:00.000Z',
+              deleted_at: null,
+            },
+          })),
+          nextCursor: '99',
+        });
+      }
+      return jsonResponse({ events: [], nextCursor: '99' });
+    };
+
+    const result = await adapter(db, { fetcher }).syncNow();
+    const conflict = await db.syncConflicts.where('entityId').equals(note.id).first();
+
+    expect(result.status).toBe('conflict');
+    expect((await db.notes.get(note.id))?.body).toBe('Laptop version');
+    expect(conflict?.status).toBe('unresolved');
+    expect(JSON.parse(conflict!.localRecordJson).body).toBe('Laptop version');
+    expect(JSON.parse(conflict!.serverRecordJson).body).toBe('Android version');
+    expect((await db.syncMutations.get(mutation!.id))?.status).toBe('conflict');
+  });
+
   it('reports an RPC-level mutation rejection as Sync error rather than false success', async () => {
     const { db, workspace } = await createWorkspace();
     const note = await workspace.createNote({ title: 'Rejected write', body: 'Retain locally' });
