@@ -21,6 +21,12 @@ jobs:
         with:
           ref: main
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
       - name: Validate signing secrets and prepare private keystore
         shell: bash
         env:
@@ -86,12 +92,6 @@ jobs:
 
       - name: Build production web assets
         run: npm run build
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
