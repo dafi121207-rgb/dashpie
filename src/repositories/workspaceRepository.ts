@@ -98,7 +98,7 @@ export class WorkspaceRepository {
       trashedProjects: projectsAll.filter((p) => Boolean(p.deletedAt)).sort(byUpdatedDesc),
       trashedTasks: tasksAll.filter((t) => Boolean(t.deletedAt)).sort(byUpdatedDesc),
       trashedNotes: notesAll.filter((n) => Boolean(n.deletedAt)).sort(byUpdatedDesc),
-      pendingMutationsCount: mutations.filter((m) => m.status === 'pending' || m.status === 'syncing').length,
+      pendingMutationsCount: mutations.filter((m) => m.status === 'pending' || m.status === 'syncing' || m.status === 'error').length,
       conflictMutationsCount: mutations.filter((m) => m.status === 'conflict').length,
       errorMutationsCount: mutations.filter((m) => m.status === 'error').length,
       syncState: fallbackState,
