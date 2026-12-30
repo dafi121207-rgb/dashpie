@@ -61,3 +61,48 @@ Still required before release:
 - Verify sign-in/session restore, offline CRUD, reconnect sync and backup restore on Android.
 - Verify first-install sign-in, legacy native-session migration, and Keystore persistence across app restarts on a physical Android device.
 - Generate and privately back up a release-signing key; never commit it or any keystore password.
+
+
+## 4.8A Private release-signing pipeline
+
+The repository now supports a manually triggered, privately signed release APK build:
+
+- `.github/workflows/android-release.yml` runs only when manually dispatched from `main`.
+- The workflow requires four repository Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`.
+- It validates that all secrets exist, decodes the keystore into the ephemeral GitHub-hosted runner, and checks the keystore password and alias before running Gradle.
+- Gradle configures the Android `release` signing config only when all signing environment variables are present. A release task fails early when they are missing; the existing debug build remains unchanged.
+- The workflow runs typecheck, regression tests, production web build, Capacitor sync and `assembleRelease`, then verifies the APK signature and publishes the APK plus its SHA-256 checksum as a 14-day Actions artifact.
+- The temporary keystore file is removed from the runner at the end of the job. The workflow does not create a GitHub Release or publish the APK publicly.
+
+### Create and store the private key (Windows PowerShell)
+
+Run these commands on the Windows laptop in a private working directory. Make sure `keytool` from a JDK is available in PowerShell.
+
+```powershell
+keytool -genkeypair -v -keystore .\dashpie-release.jks -storetype JKS -keyalg RSA -keysize 4096 -validity 10000 -alias dashpie-release
+```
+
+Use a strong unique keystore password and key password when prompted. Keep the keystore file and both passwords private. Back up the original `dashpie-release.jks` securely in at least two separate locations; losing the signing key means future APK updates cannot be signed as the same app identity.
+
+Create the Base64 text used by the GitHub secret:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\dashpie-release.jks))) | Set-Content -NoNewline .\dashpie-keystore-base64.txt
+```
+
+In the Dashpie repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:
+
+| Secret name | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Entire contents of `dashpie-keystore-base64.txt` |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | `dashpie-release` |
+| `ANDROID_KEY_PASSWORD` | Password for the `dashpie-release` key |
+
+Do not commit either file, paste the Base64 value or passwords into issues/chat, or put the keystore in a normal cloud drive. Delete the temporary Base64 text file after the GitHub secret is saved; keep the original keystore as a secure offline backup. Never rotate or recreate this key after distributing an APK.
+
+### Build and verify
+
+After all four repository secrets are configured, open **Actions → Android Release → Run workflow** and select the `main` branch. The workflow must finish successfully and show the APK signature verification step before the artifact is considered usable. Download the `dashpie-android-release-*` artifact; it contains `app-release.apk` and `app-release.apk.sha256`.
+
+This pipeline work does not complete the physical acceptance gate. Install and test the signed APK on the actual Android phone, including clean install, sign-in, force-stop/restart session restore, offline CRUD, reconnect sync, and cloud-first PWA-to-Android convergence. Preserve a current cloud sync or backup before replacing an installed build.
