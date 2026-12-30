@@ -32,8 +32,10 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] Add safe conflict retention and resolution (preserve both Notes versions); see `docs/PHASE-2.4-CONFLICT-RESOLUTION.md`.
 - [x] Add server-side device registration, last-seen tracking, owner-only device listing and revocation RPCs (UI and recovery flow remain pending).
 - [x] Add the Devices panel, revoke confirmation and local-data-preserving recovery flow; see `docs/PHASE-2.5-DEVICE-MANAGEMENT.md`.
-- [x] Add deterministic offline, transport-retry/idempotency, remote-pull, conflict-preservation and database-reopen reliability tests (src/__tests__/cloudSyncReliability.test.ts).
-- [ ] Run the physical laptop + Android matrix: airplane mode, process kill, clock skew, duplicate retries and concurrent multi-device edits.
+- [x] Add deterministic offline, transport-retry/idempotency, remote-pull, conflict-preservation, database-reopen, legacy outbox recovery and parent-first push tests.
+- [x] Add automated sync-status tests for offline, active sync, transport/session error and conflict priority.
+- [x] Make sync status reflect in-flight work and transport/session errors; show last successful sync, queue/failure/conflict counts and recent mutation activity (see `docs/PHASE-2.7-SYNC-UX.md`).
+- [ ] Run the remaining physical laptop + Android matrix: airplane mode, process kill, duplicate retries and concurrent multi-device edits.
 
 **Gate:** same owner data converges across devices without silent loss or duplication.
 
