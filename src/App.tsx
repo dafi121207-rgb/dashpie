@@ -521,7 +521,7 @@ function WorkspaceApp() {
 
 
 export default function App() {
-  const pathname = window.location.pathname.replace(/\\/+$/, '') || '/';
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
   if (pathname.endsWith('/oauth/consent')) {
     return <AuthGate><OAuthConsentPage /></AuthGate>;
   }
