@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   HardDrive,
   RefreshCw,
+  MonitorCog,
 } from 'lucide-react';
 import type { SyncStatus, ViewRoute } from '../domain/types';
 import { DashpieLogo } from './Icons';
@@ -42,6 +43,8 @@ export function AppShell({
   onOpenBackup,
   onOpenTrash,
   onOpenSync,
+  isDesktop,
+  onOpenDesktopSettings,
   children,
 }: {
   route: ViewRoute;
@@ -53,6 +56,8 @@ export function AppShell({
   onOpenBackup: () => void;
   onOpenTrash: () => void;
   onOpenSync: () => void;
+  isDesktop: boolean;
+  onOpenDesktopSettings: () => void;
   children: ReactNode;
 }) {
   const SyncIcon =
@@ -127,6 +132,17 @@ export function AppShell({
             <SyncIcon size={15} aria-hidden="true" />
             <span className="sync-pill-text">{syncLabel}</span>
           </button>
+          {isDesktop && (
+            <button
+              type="button"
+              className="icon-btn desktop-settings-trigger"
+              onClick={onOpenDesktopSettings}
+              aria-label="Desktop settings"
+              title="Desktop settings"
+            >
+              <MonitorCog size={18} aria-hidden="true" />
+            </button>
+          )}
 
           <button
             type="button"
