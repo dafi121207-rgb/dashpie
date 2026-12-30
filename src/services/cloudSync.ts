@@ -1,4 +1,5 @@
 import type { DeviceSession, SyncMutation } from '../domain/types';
+import type { DashpieSession } from './supabaseAuth';
 import { defaultDb, type DashpieDB } from '../repositories/db';
 import { dashpieAuth } from './supabaseAuth';
 import { SyncConflictRepository } from '../repositories/syncConflictRepository';
@@ -90,23 +91,42 @@ export function mapServerRecord(type: PullEvent['entityType'], raw: Record<strin
   }
 }
 
+export interface CloudSyncDependencies {
+  isConfigured?: () => boolean;
+  isOnline?: () => boolean;
+  restoreSession?: () => Promise<DashpieSession | null>;
+  fetcher?: typeof fetch;
+}
+
 export class CloudSyncAdapter {
   readonly kind = 'cloud' as const;
   private readonly conflicts: SyncConflictRepository;
-  constructor(private readonly db: DashpieDB = defaultDb) {
+  private readonly fetcher: typeof fetch;
+  private readonly online: () => boolean;
+  private readonly configured: () => boolean;
+  private readonly restore: () => Promise<DashpieSession | null>;
+
+  constructor(
+    private readonly db: DashpieDB = defaultDb,
+    dependencies: CloudSyncDependencies = {},
+  ) {
     this.conflicts = new SyncConflictRepository(db);
+    this.fetcher = dependencies.fetcher ?? fetch;
+    this.online = dependencies.isOnline ?? (() => navigator.onLine);
+    this.configured = dependencies.isConfigured ?? (() => Boolean(SUPABASE_URL && SUPABASE_KEY && dashpieAuth.isConfigured()));
+    this.restore = dependencies.restoreSession ?? (() => dashpieAuth.restoreSession());
   }
 
   isConfigured(): boolean {
-    return Boolean(SUPABASE_URL && SUPABASE_KEY && dashpieAuth.isConfigured());
+    return this.configured();
   }
 
   private async rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
-    const restored = await dashpieAuth.restoreSession();
+    const restored = await this.restore();
     const session = restored ?? dashpieAuth.getStoredSession();
     if (!session?.access_token) throw new Error('Owner session is not available. Sign in to sync.');
     if (!this.isConfigured()) throw new Error('Supabase cloud sync is not configured.');
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    const response = await this.fetcher(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
       method: 'POST',
       headers: {
         apikey: SUPABASE_KEY!,
@@ -177,9 +197,9 @@ export class CloudSyncAdapter {
   }
 
   async syncNow(): Promise<{ status: 'synced' | 'pending' | 'conflict' | 'error' | 'offline'; message: string }> {
-    if (!navigator.onLine) return { status: 'offline', message: 'Offline. Changes remain safely queued on this device.' };
+    if (!this.online()) return { status: 'offline', message: 'Offline. Changes remain safely queued on this device.' };
     if (!this.isConfigured()) return { status: 'error', message: 'Supabase cloud sync is not configured.' };
-    const session = await dashpieAuth.restoreSession();
+    const session = await this.restore();
     if (!session) return { status: 'error', message: 'Sign in before syncing this device.' };
 
     const state = await this.db.syncState.get('default');
