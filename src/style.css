@@ -2420,12 +2420,12 @@ button {
 .sync-modal { max-height:90dvh; }
 .sync-summary-copy { min-width:0; }
 .sync-summary-error { border-color:rgba(239,170,70,.32); }
-.sync-error-icon { flex:0 0 auto; color:var(--accent-orange); }
+.sync-error-icon { flex:0 0 auto; color:var(--status-orange); }
 .sync-error-callout {
   margin-top:10px; padding:12px 14px; border:1px solid rgba(239,170,70,.28);
   border-radius:var(--radius-control); background:rgba(239,170,70,.06);
 }
-.sync-error-callout strong { display:block; margin-bottom:4px; color:var(--accent-orange); font-size:12px; }
+.sync-error-callout strong { display:block; margin-bottom:4px; color:var(--status-orange); font-size:12px; }
 .sync-error-callout p { margin:0 0 5px; color:var(--text-primary); font-size:12px; overflow-wrap:anywhere; }
 .sync-error-callout .muted-text { display:block; font-size:11px; }
 .sync-metrics-grid {
@@ -2456,7 +2456,7 @@ button {
 .sync-activity-main { min-width:0; display:flex; flex-direction:column; gap:4px; }
 .sync-activity-main strong { color:var(--text-primary); font-size:12px; font-weight:600; overflow-wrap:anywhere; }
 .sync-activity-main .muted-text { font-size:10px; }
-.sync-activity-error { color:var(--accent-orange); font-size:11px; overflow-wrap:anywhere; }
+.sync-activity-error { color:var(--status-orange); font-size:11px; overflow-wrap:anywhere; }
 .sync-activity-row > .pill-badge { flex:0 0 auto; text-transform:capitalize; }
 @media (max-width:640px) {
   .sync-metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
