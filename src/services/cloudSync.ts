@@ -228,7 +228,8 @@ export class CloudSyncAdapter {
       });
 
       const pending = (await this.db.syncMutations.toArray())
-        .filter((m) => m.status === 'pending' || m.status === 'syncing')
+        // Error mutations are retryable: a previous RPC may have failed transiently.
+        .filter((m) => m.status === 'pending' || m.status === 'syncing' || m.status === 'error')
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       for (let offset = 0; offset < pending.length; offset += BATCH_SIZE) {
         const batch = pending.slice(offset, offset + BATCH_SIZE);
