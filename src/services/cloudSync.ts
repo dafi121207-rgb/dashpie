@@ -96,6 +96,8 @@ export interface CloudSyncDependencies {
   isOnline?: () => boolean;
   restoreSession?: () => Promise<DashpieSession | null>;
   fetcher?: typeof fetch;
+  supabaseUrl?: string;
+  publishableKey?: string;
 }
 
 export class CloudSyncAdapter {
@@ -105,6 +107,8 @@ export class CloudSyncAdapter {
   private readonly online: () => boolean;
   private readonly configured: () => boolean;
   private readonly restore: () => Promise<DashpieSession | null>;
+  private readonly supabaseUrl: string | undefined;
+  private readonly publishableKey: string | undefined;
 
   constructor(
     private readonly db: DashpieDB = defaultDb,
@@ -115,6 +119,8 @@ export class CloudSyncAdapter {
     this.online = dependencies.isOnline ?? (() => navigator.onLine);
     this.configured = dependencies.isConfigured ?? (() => Boolean(SUPABASE_URL && SUPABASE_KEY && dashpieAuth.isConfigured()));
     this.restore = dependencies.restoreSession ?? (() => dashpieAuth.restoreSession());
+    this.supabaseUrl = dependencies.supabaseUrl ?? SUPABASE_URL;
+    this.publishableKey = dependencies.publishableKey ?? SUPABASE_KEY;
   }
 
   isConfigured(): boolean {
@@ -125,11 +131,11 @@ export class CloudSyncAdapter {
     const restored = await this.restore();
     const session = restored ?? dashpieAuth.getStoredSession();
     if (!session?.access_token) throw new Error('Owner session is not available. Sign in to sync.');
-    if (!this.isConfigured()) throw new Error('Supabase cloud sync is not configured.');
-    const response = await this.fetcher(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    if (!this.isConfigured() || !this.supabaseUrl || !this.publishableKey) throw new Error('Supabase cloud sync is not configured.');
+    const response = await this.fetcher(`${this.supabaseUrl}/rest/v1/rpc/${name}`, {
       method: 'POST',
       headers: {
-        apikey: SUPABASE_KEY!,
+        apikey: this.publishableKey,
         Authorization: `Bearer ${session.access_token}`,
         'Content-Type': 'application/json',
       },
