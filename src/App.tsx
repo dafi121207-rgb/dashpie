@@ -5,6 +5,7 @@ import { BackupModal } from './components/BackupModal';
 import { DashboardView } from './components/DashboardView';
 import { ConflictResolutionModal } from './components/ConflictResolutionModal';
 import { DeviceManagementModal } from './components/DeviceManagementModal';
+import { DesktopSettingsModal } from './components/DesktopSettingsModal';
 import { DeadlinesView } from './components/DeadlinesView';
 import { NotesView } from './components/NotesView';
 import { ProjectsView } from './components/ProjectsView';
@@ -28,6 +29,7 @@ import type {
 } from './domain/types';
 import { deriveSyncStatus } from './services/syncAdapter';
 import { syncAdapter, syncConflictService, workspaceService } from './services/workspaceService';
+import { isDesktopReminderEnabled, isDesktopShell, listenForDesktopQuickSearch, sendDesktopNotification } from './platform/desktop';
 
 function WorkspaceApp() {
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
@@ -47,6 +49,7 @@ function WorkspaceApp() {
   const [conflictOpen, setConflictOpen] = useState(false);
   const [devicesOpen, setDevicesOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [desktopSettingsOpen, setDesktopSettingsOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -99,6 +102,65 @@ function WorkspaceApp() {
   }, [online, handleSyncNow]);
 
   useEffect(() => {
+    let unlisten: (() => void) | null = null;
+    void listenForDesktopQuickSearch(() => setSearchOpen(true)).then((stop) => {
+      unlisten = stop;
+    });
+    return () => {
+      unlisten?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!snapshot || !isDesktopShell() || !isDesktopReminderEnabled()) return;
+
+    let cancelled = false;
+    const notifyUpcomingTasks = async () => {
+      const today = new Date();
+      const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowKey = [tomorrow.getFullYear(), String(tomorrow.getMonth() + 1).padStart(2, '0'), String(tomorrow.getDate()).padStart(2, '0')].join('-');
+
+      const candidates = snapshot.tasks
+        .filter((task) => task.status !== 'Done' && Boolean(task.dueDate) && task.dueDate <= tomorrowKey)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+        .slice(0, 3);
+
+      let sentKeys: string[] = [];
+      try {
+        sentKeys = JSON.parse(localStorage.getItem('dashpie.desktop.deadline-notified.v1') ?? '[]') as string[];
+        if (!Array.isArray(sentKeys)) sentKeys = [];
+      } catch {
+        sentKeys = [];
+      }
+
+      for (const task of candidates) {
+        if (cancelled) return;
+        const key = `${task.id}:${task.dueDate}`;
+        if (sentKeys.includes(key)) continue;
+        const when = task.dueDate < todayKey ? 'overdue' : task.dueDate === todayKey ? 'due today' : 'due tomorrow';
+        const sent = await sendDesktopNotification('Dashpie task reminder', `${task.title} is ${when} (${task.dueDate}).`);
+        if (sent) {
+          sentKeys.push(key);
+          try {
+            localStorage.setItem('dashpie.desktop.deadline-notified.v1', JSON.stringify(sentKeys.slice(-200)));
+          } catch {
+            // A notification is best-effort; local task data remains unaffected.
+          }
+        }
+      }
+    };
+
+    void notifyUpcomingTasks();
+    const timer = window.setInterval(() => void notifyUpcomingTasks(), 30 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [snapshot]);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -111,6 +173,7 @@ function WorkspaceApp() {
         setConflictOpen(false);
         setDevicesOpen(false);
         setLibraryOpen(false);
+        setDesktopSettingsOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -173,6 +236,8 @@ function WorkspaceApp() {
       onOpenBackup={() => setBackupOpen(true)}
       onOpenTrash={() => setTrashOpen(true)}
       onOpenSync={() => setSyncOpen(true)}
+      isDesktop={isDesktopShell()}
+      onOpenDesktopSettings={() => setDesktopSettingsOpen(true)}
     >
       {error && <ErrorBanner message={error} onRetry={() => void refresh()} />}
 
@@ -389,6 +454,12 @@ function WorkspaceApp() {
             onRevoke={handleRevokeDevice}
             onRecoverCurrentDevice={handleRecoverCurrentDevice}
           />
+          {isDesktopShell() && (
+            <DesktopSettingsModal
+              open={desktopSettingsOpen}
+              onClose={() => setDesktopSettingsOpen(false)}
+            />
+          )}
         </>
       )}
     </AppShell>
