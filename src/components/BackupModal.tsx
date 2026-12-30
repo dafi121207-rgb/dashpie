@@ -3,6 +3,7 @@ import { Download, Upload, AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import type { ParsedBackupResult } from '../domain/backup';
 import type { DashpieBackupV2 } from '../domain/types';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { isAndroidNativeShell } from '../platform/android';
 
 export function BackupModal({
   open,
@@ -99,6 +100,20 @@ export function BackupModal({
             <X size={20} aria-hidden="true" />
           </button>
         </div>
+
+        {isAndroidNativeShell() && (
+          <div className="backup-transfer-note" role="note">
+            <strong>Transfer data from the PWA safely</strong>
+            <p>
+              PWA and Android keep separate local databases. The recommended route is to finish Sync on the PWA,
+              then sign in here with the same owner account so Dashpie can pull the cloud workspace.
+            </p>
+            <p>
+              JSON restore copies records only into this device. It does not include your login session and does
+              not enqueue restored records for cloud sync. Keep the PWA copy until you have verified the Android workspace.
+            </p>
+          </div>
+        )}
 
         <section className="modal-section">
           <h3 className="section-label">Export local workspace</h3>
