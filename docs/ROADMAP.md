@@ -61,7 +61,7 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] 4.4 Handle Android back navigation and refresh/retry sync when app resumes.
 - [x] 4.5 Add Android safe-area handling while retaining responsive mobile layout.
 - [x] 4.6 Verify APK build, PWA regression suite and native artifact workflow; unsigned debug APK artifact uploaded successfully.
-- [ ] 4.7 Add platform-appropriate secure session store and safe PWA-to-native data handoff.
+- [x] 4.7 Add platform-appropriate secure session store and safe PWA-to-native data handoff; Android Keystore migration, fail-closed behavior and cloud-first transfer guidance are implemented and CI-verified.
 - [ ] 4.8 Create private release-signing key, build signed APK and complete physical phone acceptance.
 
 **Gate:** signed APK installs and personal core flows work on the physical phone. The Android app uses a different WebView origin from the hosted PWA, so local IndexedDB and localStorage are not automatically shared; complete cloud sync or export/import backup before switching devices. See `docs/PHASE-4-ANDROID.md`.
