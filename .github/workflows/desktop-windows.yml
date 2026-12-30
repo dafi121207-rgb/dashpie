@@ -30,6 +30,9 @@ jobs:
       - name: Use npm with the Arborist peer-set fix
         run: npm install --global npm@11.6.0
 
+      - name: Refresh lockfile for pinned platform packages
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
       - name: Install locked frontend dependencies
         run: npm ci
 
