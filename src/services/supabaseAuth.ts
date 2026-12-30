@@ -1,6 +1,43 @@
+import { SecureStorage } from '@aparajita/capacitor-secure-storage';
+import { isAndroidNativeShell } from '../platform/android';
+import { createSessionPersistence } from './sessionPersistence';
+
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL?.replace(/\/$/, '');
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const SESSION_KEY = 'dashpie.auth.session.v1';
+const SECURE_SESSION_KEY = 'owner-session';
+const SECURE_STORAGE_PREFIX = 'dashpie-session-v1-';
+
+let securePrefixReady: Promise<void> | null = null;
+function ensureSecurePrefix(): Promise<void> {
+  securePrefixReady ??= SecureStorage.setKeyPrefix(SECURE_STORAGE_PREFIX);
+  return securePrefixReady;
+}
+
+const sessionPersistence = createSessionPersistence({
+  native: isAndroidNativeShell(),
+  secure: {
+    async getItem(key) {
+      await ensureSecurePrefix();
+      return SecureStorage.getItem(key);
+    },
+    async setItem(key, value) {
+      await ensureSecurePrefix();
+      await SecureStorage.setItem(key, value);
+    },
+    async removeItem(key) {
+      await ensureSecurePrefix();
+      await SecureStorage.removeItem(key);
+    },
+  },
+  legacy: {
+    getItem: (key) => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value),
+    removeItem: (key) => localStorage.removeItem(key),
+  },
+  secureKey: SECURE_SESSION_KEY,
+  legacyKey: SESSION_KEY,
+});
 
 export interface DashpieUser {
   id: string;
@@ -38,20 +75,29 @@ function assertConfigured(): void {
   }
 }
 
-function saveSession(session: DashpieSession | null): void {
-  if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  else localStorage.removeItem(SESSION_KEY);
+async function saveSession(session: DashpieSession | null): Promise<void> {
+  if (session) await sessionPersistence.write(JSON.stringify(session));
+  else await sessionPersistence.remove();
 }
 
-function readSession(): DashpieSession | null {
+async function readSession(): Promise<DashpieSession | null> {
+  const raw = await sessionPersistence.read();
+  if (!raw) return null;
+
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as DashpieSession;
-    if (!value.access_token || !value.refresh_token || !value.user?.id) return null;
-    return value;
+    const value = JSON.parse(raw) as Partial<DashpieSession>;
+    if (
+      typeof value.access_token !== 'string' ||
+      typeof value.refresh_token !== 'string' ||
+      typeof value.expires_at !== 'number' ||
+      typeof value.user?.id !== 'string'
+    ) {
+      await sessionPersistence.remove();
+      return null;
+    }
+    return value as DashpieSession;
   } catch {
-    saveSession(null);
+    await sessionPersistence.remove();
     return null;
   }
 }
@@ -101,13 +147,16 @@ export const dashpieAuth = {
       password,
     });
     const session = toSession(payload);
-    saveSession(session);
+    // On Android this must complete and verify in Android Keystore-backed storage
+    // before the UI treats sign-in as persisted.
+    await saveSession(session);
     return session;
   },
 
   async restoreSession(): Promise<DashpieSession | null> {
-    let session = readSession();
+    let session = await readSession();
     if (!session) return null;
+
     // A previously authenticated device keeps local access during outages, even when
     // the browser reports online but the Supabase endpoint cannot be reached.
     if (!navigator.onLine) return session;
@@ -118,10 +167,10 @@ export const dashpieAuth = {
           refresh_token: session.refresh_token,
         });
         session = toSession(refreshed);
-        saveSession(session);
+        await saveSession(session);
       } catch (error) {
         if (isInvalidSessionError(error)) {
-          saveSession(null);
+          await saveSession(null);
           return null;
         }
         return session;
@@ -131,11 +180,11 @@ export const dashpieAuth = {
     try {
       const user = await authRequest<DashpieUser>('user', undefined, session.access_token);
       session.user = user;
-      saveSession(session);
+      await saveSession(session);
       return session;
     } catch (error) {
       if (isInvalidSessionError(error)) {
-        saveSession(null);
+        await saveSession(null);
         return null;
       }
       return session;
@@ -143,18 +192,22 @@ export const dashpieAuth = {
   },
 
   async signOut(): Promise<void> {
-    const session = readSession();
+    const session = await readSession();
+    // Clear local secure storage first so an offline logout does not leave a
+    // reusable refresh token on this device.
+    await saveSession(null);
     if (session && SUPABASE_URL && SUPABASE_KEY) {
-      await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
-        method: 'POST',
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
+      try {
+        await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_KEY,
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
+      } catch {
+        // Local sign-out is complete; server-side token expiry/revocation may lag offline.
+      }
     }
-    saveSession(null);
   },
-
-  getStoredSession: readSession,
 };
