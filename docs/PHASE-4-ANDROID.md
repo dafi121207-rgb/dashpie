@@ -35,6 +35,20 @@ Capacitor 8 is selected to retain the repository's Node.js 22 toolchain. It requ
 - When upgrading an earlier Capacitor build with a legacy WebView localStorage session, the first read migrates that native-origin session to secure storage and removes the plaintext copy only after verification. It cannot access the hosted PWA's origin-scoped session; the owner signs in on Android separately.
 - Android `allowBackup` is disabled so Android does not restore encrypted session preferences without the device-bound Keystore key. Workspace recovery uses cloud sync or an explicit Dashpie JSON backup.
 
+## 4.7 Secure session and migration implementation
+
+Implementation is complete and the automated Linux, Android and Windows PR workflows have passed.
+
+- Browser/PWA and Tauri/Windows session storage remains unchanged.
+- Android native access/refresh tokens use the Capacitor 8-compatible Android Keystore-backed secure-storage adapter.
+- Legacy native WebView sessions migrate only after successful secure write and read-back verification.
+- New native secure-storage failures fail closed; no new plaintext fallback is allowed.
+- Logout clears device-local session material before a best-effort server logout.
+- Android OS backup is disabled for device-bound secure session data.
+- The app clearly explains that the PWA and Android have separate local databases and recommends cloud sync as the transfer path.
+
+Physical Android acceptance remains outstanding: first sign-in, legacy-session upgrade, force-stop/restart session persistence, offline CRUD, reconnect sync, and PWA-to-Android data convergence. Those checks must be completed before treating Phase 4 as release-ready.
+
 ## 4.6 Validation boundaries
 
 CI validates TypeScript, unit/regression tests, production web build, Capacitor sync, and Android debug APK compilation. The debug APK uses the default debug signing key and is for testing, not a production release.
