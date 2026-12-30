@@ -155,7 +155,7 @@ function WorkspaceApp() {
     snapshot?.dashboards.find((d) => d.id === activeDashboardId) ?? snapshot?.dashboards[0] ?? null;
 
   const syncInfo = snapshot
-    ? deriveSyncStatus(snapshot, online)
+    ? deriveSyncStatus(snapshot, online, syncing)
     : { status: online ? ('local-only' as const) : ('offline' as const), label: online ? 'Local only' : 'Offline', detail: '' };
 
   const trashCount = snapshot
