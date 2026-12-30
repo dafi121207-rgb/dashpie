@@ -31,11 +31,15 @@ Capacitor 8 is selected to retain the repository's Node.js 22 toolchain. It requ
 - Capacitor Android does not register the PWA service worker; native asset delivery is managed by Capacitor.
 - Existing Dexie schema, local outbox, Supabase Auth and cloud-sync service remain shared. No data schema or Supabase RPC changes are made.
 - Important: Android's native WebView origin is separate from the hosted PWA origin. IndexedDB and localStorage are origin-scoped, so PWA-local records/session tokens do not automatically appear in the native app. Before switching, confirm sync is complete or export a Dashpie backup and import it into the native app. No automatic local database migration is performed.
-- The current owner session is stored in localStorage. A secure native session-store adapter is still a release gate; do not claim this is complete.
+- Android native owner sessions are stored via `@aparajita/capacitor-secure-storage@8.0.1`, which uses Android Keystore-backed AES-GCM encryption. PWA and Windows continue to use their existing localStorage session. New Android writes are verified by reading the encrypted value back; native code fails closed instead of falling back to plaintext localStorage.
+- When upgrading an earlier Capacitor build with a legacy WebView localStorage session, the first read migrates that native-origin session to secure storage and removes the plaintext copy only after verification. It cannot access the hosted PWA's origin-scoped session; the owner signs in on Android separately.
+- Android `allowBackup` is disabled so Android does not restore encrypted session preferences without the device-bound Keystore key. Workspace recovery uses cloud sync or an explicit Dashpie JSON backup.
 
 ## 4.6 Validation boundaries
 
 CI validates TypeScript, unit/regression tests, production web build, Capacitor sync, and Android debug APK compilation. An unsigned debug APK is for testing, not a production release.
+
+The safe handoff procedure is cloud-first: sync the PWA until its outbox is clear, then sign in to Android with the same owner account and let normal pull sync restore cloud-backed records. The Backup & Restore panel explains that JSON import is local-only and does not enqueue imported rows for cloud sync; do not use it as a substitute for syncing unsent mutations.
 
 Still required before release:
 - Confirm Android Studio/device build and runtime on owner's laptop/phone.
