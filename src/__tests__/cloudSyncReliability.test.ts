@@ -193,6 +193,24 @@ describe('Phase 2.6 sync reliability', () => {
     expect((await db.syncState.get('default'))?.lastCursor).toBe('29');
   });
 
+  it('invokes injected fetch with the global receiver required by browser fetch', async () => {
+    const { db } = await openWorkspace();
+    const receivers: unknown[] = [];
+    const fetcher = function (this: unknown, input: RequestInfo | URL): Promise<Response> {
+      receivers.push(this);
+      if (rpcName(input) === 'dashpie_pull_events') {
+        return Promise.resolve(response({ events: [], nextCursor: '0' }));
+      }
+      return Promise.resolve(response({ results: [], nextCursor: '0' }));
+    };
+
+    const result = await makeAdapter(db, fetcher as typeof fetch).syncNow();
+
+    expect(result.status).toBe('synced');
+    expect(receivers.length).toBeGreaterThan(0);
+    expect(receivers.every((receiver) => receiver === globalThis)).toBe(true);
+  });
+
   it('preserves outbox and cursor across a browser-process-style database reopen', async () => {
     const name = makeName();
     const firstDb = new DashpieDB(name);

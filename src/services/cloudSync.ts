@@ -115,7 +115,11 @@ export class CloudSyncAdapter {
     dependencies: CloudSyncDependencies = {},
   ) {
     this.conflicts = new SyncConflictRepository(db);
-    this.fetcher = dependencies.fetcher ?? fetch;
+    const fetchImplementation = dependencies.fetcher ?? globalThis.fetch;
+    // Fetch is a Web IDL method and must execute with the Window/global receiver.
+    // Calling a detached fetch through this.fetcher() otherwise throws
+    // "Illegal invocation" in Chromium browsers (including Android Chrome).
+    this.fetcher = (input, init) => fetchImplementation.call(globalThis, input, init);
     this.online = dependencies.isOnline ?? (() => navigator.onLine);
     this.configured = dependencies.isConfigured ?? (() => Boolean(SUPABASE_URL && SUPABASE_KEY && dashpieAuth.isConfigured()));
     this.restore = dependencies.restoreSession ?? (() => dashpieAuth.restoreSession());
