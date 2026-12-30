@@ -21,7 +21,7 @@ export class LocalOnlySyncAdapter implements SyncAdapter {
   }
 }
 
-export function deriveSyncStatus(snapshot: WorkspaceSnapshot, online: boolean): {
+export function deriveSyncStatus(snapshot: WorkspaceSnapshot, online: boolean, syncing = false): {
   status: SyncStatus;
   label: string;
   detail: string;
@@ -33,25 +33,36 @@ export function deriveSyncStatus(snapshot: WorkspaceSnapshot, online: boolean): 
       detail: 'One or more edits conflict with server state and need review.',
     };
   }
-  if (snapshot.errorMutationsCount > 0) {
-    return {
-      status: 'error',
-      label: 'Sync error',
-      detail: snapshot.syncState.lastError ?? 'Last sync attempt failed.',
-    };
-  }
+  // A disconnected device should read as Offline even when its last online
+  // attempt failed. The queued data remains local and safe.
   if (!online) {
     return {
       status: 'offline',
       label: 'Offline',
-      detail: 'No internet connection. Edits continue saving locally to IndexedDB.',
+      detail: 'No internet connection. Edits continue saving locally to IndexedDB and will retry when online.',
+    };
+  }
+  if (syncing) {
+    return {
+      status: 'syncing',
+      label: 'Syncing',
+      detail: 'Sending local changes and checking for updates from other devices.',
+    };
+  }
+  // lastError also records failures before a mutation is created/acknowledged
+  // (for example token expiry or a device revoked on the server).
+  if (snapshot.errorMutationsCount > 0 || Boolean(snapshot.syncState.lastError)) {
+    return {
+      status: 'error',
+      label: 'Sync error',
+      detail: snapshot.syncState.lastError ?? `${snapshot.errorMutationsCount} mutation(s) need attention.`,
     };
   }
   if (!snapshot.syncState.cloudConfigured) {
     return {
       status: 'local-only',
       label: 'Local only',
-      detail: `${snapshot.pendingMutationsCount} queued outbox mutation${snapshot.pendingMutationsCount === 1 ? '' : 's'} waiting for Phase 2 cloud sync.`,
+      detail: `${snapshot.pendingMutationsCount} queued outbox mutation${snapshot.pendingMutationsCount === 1 ? '' : 's'} waiting for cloud sync setup.`,
     };
   }
   if (snapshot.pendingMutationsCount > 0) {
