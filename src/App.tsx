@@ -30,6 +30,7 @@ import type {
 import { deriveSyncStatus } from './services/syncAdapter';
 import { syncAdapter, syncConflictService, workspaceService } from './services/workspaceService';
 import { isDesktopReminderEnabled, isDesktopShell, listenForDesktopQuickSearch, sendDesktopNotification } from './platform/desktop';
+import { getAndroidBackAction, listenForAndroidAppResume, listenForAndroidBackButton, minimizeAndroidApp } from './platform/android';
 
 function WorkspaceApp() {
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
@@ -103,6 +104,22 @@ function WorkspaceApp() {
 
   useEffect(() => {
     let unlisten: (() => void) | null = null;
+    let active = true;
+    void listenForAndroidAppResume(() => {
+      void refresh();
+      void handleSyncNow();
+    }).then((stop) => {
+      if (!active) stop?.();
+      else unlisten = stop;
+    });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [refresh, handleSyncNow]);
+
+  useEffect(() => {
+    let unlisten: (() => void) | null = null;
     void listenForDesktopQuickSearch(() => setSearchOpen(true)).then((stop) => {
       unlisten = stop;
     });
@@ -110,6 +127,41 @@ function WorkspaceApp() {
       unlisten?.();
     };
   }, []);
+
+  useEffect(() => {
+    let unlisten: (() => void) | null = null;
+    let active = true;
+    void listenForAndroidBackButton(() => {
+      const action = getAndroidBackAction({
+        searchOpen, backupOpen, trashOpen, syncOpen, conflictOpen,
+        devicesOpen, libraryOpen, desktopSettingsOpen, selectedNoteId, route,
+      });
+
+      switch (action) {
+        case 'close-search': setSearchOpen(false); break;
+        case 'close-conflict': setConflictOpen(false); break;
+        case 'close-devices': setDevicesOpen(false); break;
+        case 'close-library': setLibraryOpen(false); break;
+        case 'close-trash': setTrashOpen(false); break;
+        case 'close-sync': setSyncOpen(false); break;
+        case 'close-backup': setBackupOpen(false); break;
+        case 'close-desktop-settings': setDesktopSettingsOpen(false); break;
+        case 'clear-selected-note': setSelectedNoteId(null); break;
+        case 'go-dashboard': setRoute('dashboard'); break;
+        case 'minimize': void minimizeAndroidApp(); break;
+      }
+    }).then((stop) => {
+      if (!active) stop?.();
+      else unlisten = stop;
+    });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [
+    searchOpen, backupOpen, trashOpen, syncOpen, conflictOpen,
+    devicesOpen, libraryOpen, desktopSettingsOpen, selectedNoteId, route,
+  ]);
 
   useEffect(() => {
     if (!snapshot || !isDesktopShell() || !isDesktopReminderEnabled()) return;
