@@ -2463,3 +2463,10 @@ button {
   .sync-activity-row { padding:10px; }
   .sync-history-heading { align-items:flex-start; }
 }
+
+.sync-pill.sync-syncing { color:var(--accent-lime); }
+.sync-pill.sync-syncing svg { animation:sync-status-spin 1s linear infinite; }
+@keyframes sync-status-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) {
+  .sync-pill.sync-syncing svg { animation:none; }
+}
