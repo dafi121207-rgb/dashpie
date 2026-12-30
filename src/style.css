@@ -2510,3 +2510,23 @@ button {
   .desktop-preference-row { align-items:flex-start; flex-direction:column; }
   .desktop-preference-row > .btn { align-self:flex-end; }
 }
+
+
+/* ---- Capacitor Android safe-area and touch behavior ---- */
+html.capacitor-android {
+  min-height: 100%;
+  background: var(--canvas);
+  overscroll-behavior-y: none;
+}
+html.capacitor-android body {
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+html.capacitor-android .app-shell {
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+html.capacitor-android .auth-screen {
+  padding-top: calc(24px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
