@@ -193,6 +193,47 @@ describe('Phase 2.6 sync reliability', () => {
     expect((await db.syncState.get('default'))?.lastCursor).toBe('29');
   });
 
+  it('retries previously errored outbox mutations and clears the error after acknowledgement', async () => {
+    const { db, workspace } = await openWorkspace();
+    const note = await workspace.createNote({ title: 'Recover errored outbox', body: 'Do not lose this' });
+    const mutation = await db.syncMutations.where('entityId').equals(note.id).first();
+    expect(mutation).toBeDefined();
+    await db.syncMutations.update(mutation!.id, {
+      status: 'error',
+      errorMessage: 'previous transient RPC failure',
+    });
+
+    const pushedIds: string[] = [];
+    const fetcher = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const name = rpcName(input);
+      if (name === 'dashpie_push_mutations') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          p_mutations?: Array<{ clientMutationId: string }>;
+        };
+        const batch = body.p_mutations ?? [];
+        pushedIds.push(...batch.map((item) => item.clientMutationId));
+        return response({
+          results: batch.map((item) => ({
+            clientMutationId: item.clientMutationId,
+            status: 'applied',
+            entityVersion: 1,
+            serverRevision: '8',
+          })),
+          nextCursor: '8',
+        });
+      }
+      if (name === 'dashpie_pull_events') return response({ events: [], nextCursor: '8' });
+      return response({ results: [], nextCursor: '8' });
+    };
+
+    const result = await makeAdapter(db, fetcher as typeof fetch).syncNow();
+
+    expect(result.status).toBe('synced');
+    expect(pushedIds).toContain(mutation!.clientMutationId);
+    expect((await db.syncMutations.get(mutation!.id))?.status).toBe('synced');
+    expect((await db.syncMutations.get(mutation!.id))?.errorMessage).toBeNull();
+  });
+
   it('invokes injected fetch with the global receiver required by browser fetch', async () => {
     const { db } = await openWorkspace();
     const receivers: unknown[] = [];
