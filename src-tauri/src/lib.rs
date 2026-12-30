@@ -38,7 +38,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .setup(|app| {
+        .setup(move |app| {
             let open_item =
                 MenuItem::with_id(app, "open", "Open Dashpie", true, None::<&str>)?;
             let quit_item =
