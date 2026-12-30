@@ -35,7 +35,8 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] Add deterministic offline, transport-retry/idempotency, remote-pull, conflict-preservation, database-reopen, legacy outbox recovery and parent-first push tests.
 - [x] Add automated sync-status tests for offline, active sync, transport/session error and conflict priority.
 - [x] Make sync status reflect in-flight work and transport/session errors; show last successful sync, queue/failure/conflict counts and recent mutation activity (see `docs/PHASE-2.7-SYNC-UX.md`).
-- [ ] Run the remaining physical laptop + Android matrix: airplane mode, process kill, duplicate retries and concurrent multi-device edits.
+- [x] Add automated Phase 2.8 checks for interrupted-sync recovery, restored sessions, ambiguous idempotent replay, rejected RPC mutations, revoked devices, concurrent edit conflicts and clock-skew dependency ordering.
+- [ ] Complete the physical Windows laptop + Android matrix: airplane mode, process kill, expired session, clock skew, revoked-device recovery and concurrent multi-device edits (see `docs/PHASE-2.8-CROSS-DEVICE-VALIDATION.md`).
 
 **Gate:** same owner data converges across devices without silent loss or duplication.
 

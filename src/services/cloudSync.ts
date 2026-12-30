@@ -346,16 +346,41 @@ export class CloudSyncAdapter {
     }
   }
 
+  private async persistSyncError(message: string): Promise<void> {
+    const current = await this.db.syncState.get('default');
+    if (current) {
+      await this.db.syncState.put({ ...current, lastError: message });
+    }
+  }
+
   async syncNow(): Promise<{ status: 'synced' | 'pending' | 'conflict' | 'error' | 'offline'; message: string }> {
     if (!this.online()) return { status: 'offline', message: 'Offline. Changes remain safely queued on this device.' };
-    if (!this.isConfigured()) return { status: 'error', message: 'Supabase cloud sync is not configured.' };
-    const session = await this.restore();
-    if (!session) return { status: 'error', message: 'Sign in before syncing this device.' };
+    if (!this.isConfigured()) {
+      const message = 'Supabase cloud sync is not configured.';
+      await this.persistSyncError(message);
+      return { status: 'error', message };
+    }
+
+    let session: DashpieSession | null;
+    try {
+      session = await this.restore();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Owner session could not be restored.';
+      await this.persistSyncError(message);
+      return { status: 'error', message };
+    }
+    if (!session) {
+      const message = 'Sign in before syncing this device.';
+      await this.persistSyncError(message);
+      return { status: 'error', message };
+    }
 
     const state = await this.db.syncState.get('default');
     if (!state) return { status: 'error', message: 'Local sync state is missing.' };
     if (state.ownerId && state.ownerId !== session.user.id) {
-      return { status: 'error', message: 'This local workspace is linked to another owner. Refusing to mix accounts.' };
+      const message = 'This local workspace is linked to another owner. Refusing to mix accounts.';
+      await this.persistSyncError(message);
+      return { status: 'error', message };
     }
 
     await this.db.syncState.put({ ...state, ownerId: session.user.id, cloudConfigured: true, lastError: null });
@@ -509,12 +534,17 @@ export class CloudSyncAdapter {
         + await this.db.syncMutations.where('status').equals('syncing').count();
       const conflicts = await this.db.syncMutations.where('status').equals('conflict').count();
       if (conflicts > 0) return { status: 'conflict', message: `${conflicts} mutation(s) need conflict resolution; local data was preserved.` };
+      const failed = await this.db.syncMutations.where('status').equals('error').count();
+      if (failed > 0) {
+        const message = `${failed} mutation(s) were rejected by the server and need attention.`;
+        await this.persistSyncError(message);
+        return { status: 'error', message };
+      }
       if (remaining > 0 || !allPulled) return { status: 'pending', message: 'Some local or remote changes remain queued for the next safe sync pass.' };
       return { status: 'synced', message: 'Local changes were acknowledged and remote updates were applied.' };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Cloud sync failed.';
-      const current = await this.db.syncState.get('default');
-      if (current) await this.db.syncState.put({ ...current, lastError: message });
+      await this.persistSyncError(message);
       return { status: 'error', message };
     }
   }
