@@ -1,37 +1,54 @@
 # Dashpie Architecture — Personal Single-Owner
 
-## Current prototype
-React UI (Vite) → local actions → Dexie/IndexedDB. This is a local prototype only; no cloud sync or MCP server is connected.
-
-## Target architecture
+## Current runtime architecture
 
 ```text
-PWA / Tauri Windows / Capacitor Android
-                 |
-        Shared React + domain layer
-                 |
-       Local repository + sync outbox
-                 |
-      Authenticated sync/application API
-                 |
-         Owner's cloud database
-                 ^
-                 |
-        Dashpie Remote MCP Server
-                 ^
-                 |
-       ChatGPT web custom plugin (eligible account)
+                 Shared React + Vite UI
+                         |
+              Domain services and models
+                         |
+             Workspace repositories (Dexie)
+                         |
+              Local mutation outbox
+                         |
+          Supabase Auth + owner-scoped RPCs
+                         |
+               Supabase database
+
+       Web PWA                         Windows desktop
+  Browser + service worker          Tauri 2 + WebView2
+  PWA cache / offline shell         Native window + tray
+                                   Global shortcut + native
+                                   notifications + autostart
 ```
 
+The PWA and Windows desktop shell use the same React application, Dexie schema, domain services, authentication and sync protocol. Tauri adds operating-system features; it does not create a second workspace data store or bypass the existing repository/service boundary.
+
+## Platform adapters
+
+- `src/platform/desktop.ts` is the only frontend boundary for Tauri-only APIs.
+- The adapter detects the Tauri runtime before reading `window.__TAURI__`; normal browsers and the Android PWA do not call native plugin APIs.
+- Tauri uses the custom asset protocol and does not register the PWA service worker.
+- Desktop-specific behavior: close-to-tray, tray menu, global quick-search shortcut, autostart and deadline notifications.
+- Browser behavior remains the existing PWA and is not changed by desktop preferences.
+
+## Desktop security
+
+- Tauri uses a dedicated capability manifest with only the core window, autostart, notification and global-shortcut permissions required by the app.
+- The desktop CSP allows the local app asset protocol, Tauri IPC and the existing Supabase project endpoint only.
+- No shell, arbitrary filesystem, process-spawn or service-role/database-secret capability is granted to the frontend.
+- The desktop runtime has a per-user installer target and keeps local workspace data in the same IndexedDB-backed application origin.
+
 ## Design rules
+
 - Single pre-provisioned owner; no teams, public signup, or multi-user roles.
-- Every cloud operation is scoped to the immutable owner ID. RLS/server authorization must enforce this, not merely hide UI.
+- Every cloud operation is scoped to the immutable owner ID. RLS/server authorization enforces this.
 - Local-first reads/writes. Cloud sync is asynchronous, retry-safe and idempotent.
 - UI and widgets call domain services; they never access Supabase directly.
-- MCP invokes the same domain/application services, never direct database credentials.
-- ChatGPT is optional and does not run inside the Dashpie Android APK or Windows app.
-- Platform-specific APIs are behind adapters. Start with Dexie/IndexedDB; evaluate SQLite adapters for native shells only when tests justify complexity.
+- Platform-specific APIs stay behind adapters.
 - Separate local storage from cloud canonical state. Offline CRUD must not depend on MCP.
+- ChatGPT is optional and does not run inside the Windows app or Android app.
 
 ## ChatGPT integration constraint
-A ChatGPT custom MCP plugin is a separate server integration, not part of the APK/MSI. OpenAI's current documented support is ChatGPT web for Business and Enterprise/Edu; mobile custom MCP is not supported. See docs/CHATGPT-INTEGRATION.md.
+
+A ChatGPT custom MCP plugin is a separate server integration, not part of the APK/MSI. See `docs/CHATGPT-INTEGRATION.md`.
