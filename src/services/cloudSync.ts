@@ -287,7 +287,7 @@ export class CloudSyncAdapter {
     // Widgets with an orphaned create/update chain are compacted to their latest
     // local snapshot. Missing local rows have no remaining user data to upload.
     for (const widgetId of widgetIds) {
-      await this.db.transaction('rw', [this.db.widgets, this.db.syncMutations], async () => {
+      await this.db.transaction('rw', [this.db.dashboards, this.db.widgets, this.db.syncMutations], async () => {
         const related = await this.db.syncMutations
           .where('entityId').equals(widgetId)
           .filter((m) => m.entityType === 'widget')
@@ -297,7 +297,7 @@ export class CloudSyncAdapter {
         const local = await this.db.widgets.get(widgetId);
         if (!local) {
           for (const mutation of related) {
-            if (mutation.status === 'error') {
+            if (mutation.status === 'error' || mutation.status === 'pending' || mutation.status === 'syncing') {
               await this.db.syncMutations.update(mutation.id, {
                 status: 'superseded',
                 errorMessage: 'Superseded because this widget no longer exists in the local workspace.',
