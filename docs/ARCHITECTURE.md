@@ -15,22 +15,24 @@
                          |
                Supabase database
 
-       Web PWA                         Windows desktop
-  Browser + service worker          Tauri 2 + WebView2
-  PWA cache / offline shell         Native window + tray
-                                   Global shortcut + native
-                                   notifications + autostart
+       Web PWA                         Windows desktop                    Android app
+  Browser + service worker          Tauri 2 + WebView2               Capacitor 8 + WebView
+  PWA cache / offline shell         Native window + tray             Native status bar + splash
+                                   Global shortcut + native          Android back + lifecycle
 ```
 
 The PWA and Windows desktop shell use the same React application, Dexie schema, domain services, authentication and sync protocol. Tauri adds operating-system features; it does not create a second workspace data store or bypass the existing repository/service boundary.
 
 ## Platform adapters
 
-- `src/platform/desktop.ts` is the only frontend boundary for Tauri-only APIs.
+- `src/platform/desktop.ts` is the frontend boundary for Tauri-only APIs.
+- `src/platform/android.ts` is the frontend boundary for Capacitor Android APIs.
 - The adapter detects the Tauri runtime before reading `window.__TAURI__`; normal browsers and the Android PWA do not call native plugin APIs.
 - Tauri uses the custom asset protocol and does not register the PWA service worker.
+- Capacitor Android loads the built `dist/` bundle and also skips PWA service-worker registration; native asset delivery is managed by Capacitor.
 - Desktop-specific behavior: close-to-tray, tray menu, global quick-search shortcut, autostart and deadline notifications.
 - Browser behavior remains the existing PWA and is not changed by desktop preferences.
+- The Android shell shares existing Dexie repositories and Supabase sync services; app resume refreshes local state and requests retry-safe sync.
 
 ## Desktop security
 

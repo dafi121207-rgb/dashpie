@@ -1,0 +1,106 @@
+name: Android Build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dashpie-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request branch
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          token: ${{ github.token }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Use npm with the Arborist peer-set fix
+        run: npm install --global npm@11.6.0
+
+      - name: Generate lockfile for pinned Capacitor packages
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Typecheck and run regression tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build production web assets
+        run: npm run build
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Generate or sync native Android project
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Build Android debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Verify Android debug APK
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Package Android Studio project
+        run: |
+          cd android
+          zip -qr ../dashpie-android-studio-project.zip . -x '**/.gradle/**' '**/build/**' '**/local.properties'
+
+      - name: Commit generated Android project and npm lockfile
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json android/
+          if git diff --cached --quiet; then
+            echo "Android project and package lock are already committed."
+          else
+            git commit -m "chore(android): add generated Capacitor project [skip ci]"
+            git push origin "HEAD:${HEAD_REF}"
+          fi
+
+      - name: Upload Android debug APK and native project
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashpie-android-debug
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            dashpie-android-studio-project.zip
+          if-no-files-found: error
+          retention-days: 14

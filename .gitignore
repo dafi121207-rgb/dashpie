@@ -9,3 +9,9 @@ src-tauri/target
 android/.gradle
 
 src-tauri/icons/
+
+android/local.properties
+android/.idea/
+android/**/build/
+android/**/.cxx/
+android/**/.externalNativeBuild/

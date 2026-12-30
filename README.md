@@ -8,7 +8,7 @@ Dashpie combines dashboards/widgets, projects, tasks, Markdown notes, deadlines,
 
 - **Web:** offline-first PWA deployed with Supabase owner authentication, cloud push/pull, conflict resolution, device management and sync activity UI.
 - **Windows:** Tauri 2 desktop shell is being built. See [Phase 3 Desktop](docs/PHASE-3-DESKTOP.md).
-- **Android:** the existing PWA remains available; a dedicated native package is planned for Phase 4.
+- **Android:** Capacitor 8 integration and a native Android build pipeline are being added in Phase 4. The signed production APK and physical-device acceptance remain pending.
 - **AI:** optional ChatGPT integration is separate from the core app and is not required for workspace use.
 
 ## Web PWA
@@ -63,6 +63,23 @@ The generated installer is placed under `src-tauri/target/release/bundle/nsis/`.
 - Autostart and deadline notifications are opt-in from Desktop Settings.
 - Tauri does not register the web PWA service worker.
 
+## Android (Capacitor 8)
+
+Requirements:
+- Node.js 22+ and npm.
+- Android Studio 2025.2.1 or newer, Android SDK API 24+, and the JDK installed by Android Studio.
+
+Create the native project once, sync web assets after frontend changes, and open it in Android Studio:
+
+```bash
+npm ci
+npm run android:init
+npm run android:sync
+npm run android:open
+```
+
+The Android CI workflow builds an unsigned debug APK for validation. It is not a release-signed APK. Capacitor Android has a different local WebView origin from the hosted PWA; complete cloud sync or export/import a backup before moving any unsynced local changes.
+
 ## Data and security
 
 - Local workspace data remains in Dexie/IndexedDB and is not reset by desktop packaging.
@@ -79,6 +96,7 @@ The generated installer is placed under `src-tauri/target/release/bundle/nsis/`.
 - [Architecture](docs/ARCHITECTURE.md)
 - [Phase 2.8 validation](docs/PHASE-2.8-CROSS-DEVICE-VALIDATION.md)
 - [Phase 3 Desktop](docs/PHASE-3-DESKTOP.md)
+- [Phase 4 Android](docs/PHASE-4-ANDROID.md)
 - [Database Model](docs/DATABASE.md)
 - [Offline Sync Protocol](docs/SYNC-PROTOCOL.md)
 - [Build and Releases](docs/RELEASES.md)
