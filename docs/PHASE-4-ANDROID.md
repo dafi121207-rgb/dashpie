@@ -39,11 +39,11 @@ Capacitor 8 is selected to retain the repository's Node.js 22 toolchain. It requ
 
 CI validates TypeScript, unit/regression tests, production web build, Capacitor sync, and Android debug APK compilation. An unsigned debug APK is for testing, not a production release.
 
-The safe handoff procedure is cloud-first: sync the PWA until its outbox is clear, then sign in to Android with the same owner account and let normal pull sync restore cloud-backed records. The Backup & Restore panel explains that JSON import is local-only and does not enqueue imported rows for cloud sync; do not use it as a substitute for syncing unsent mutations.
+The safe handoff procedure is cloud-first: sync the PWA until its outbox is clear, then sign in to Android with the same owner account and let normal pull sync restore cloud-backed records. The Backup & Restore panel explains that JSON import is local-only and does not enqueue imported rows for cloud sync; do not use it as a substitute for syncing unsent mutations. The Android app does not silently clear or overwrite the PWA database.
 
 Still required before release:
 - Confirm Android Studio/device build and runtime on owner's laptop/phone.
 - Verify IndexedDB survives force-stop, app update and device restart.
 - Verify sign-in/session restore, offline CRUD, reconnect sync and backup restore on Android.
-- Implement and validate a secure session store before storing long-lived credentials in native releases.
+- Verify first-install sign-in, legacy native-session migration, and Keystore persistence across app restarts on a physical Android device.
 - Generate and privately back up a release-signing key; never commit it or any keystore password.
