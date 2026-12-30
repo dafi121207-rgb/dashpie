@@ -27,12 +27,15 @@ The PWA and Windows desktop shell use the same React application, Dexie schema, 
 
 - `src/platform/desktop.ts` is the frontend boundary for Tauri-only APIs.
 - `src/platform/android.ts` is the frontend boundary for Capacitor Android APIs.
+- `src/services/sessionPersistence.ts` keeps browser sessions in localStorage and migrates Android native sessions into the Capacitor secure-storage adapter only after verifying the encrypted write.
 - The adapter detects the Tauri runtime before reading `window.__TAURI__`; normal browsers and the Android PWA do not call native plugin APIs.
 - Tauri uses the custom asset protocol and does not register the PWA service worker.
 - Capacitor Android loads the built `dist/` bundle and also skips PWA service-worker registration; native asset delivery is managed by Capacitor.
 - Desktop-specific behavior: close-to-tray, tray menu, global quick-search shortcut, autostart and deadline notifications.
 - Browser behavior remains the existing PWA and is not changed by desktop preferences.
 - The Android shell shares existing Dexie repositories and Supabase sync services; app resume refreshes local state and requests retry-safe sync.
+- Android owner sessions use `@aparajita/capacitor-secure-storage` 8.x (Android Keystore-backed AES-GCM). Native code fails closed if secure storage is unavailable; it never falls back to writing a new token into plaintext localStorage.
+- Android OS backup is disabled because the secure-storage encryption key is device-bound. Use Dashpie's explicit workspace backup or cloud sync for data recovery.
 
 ## Desktop security
 
