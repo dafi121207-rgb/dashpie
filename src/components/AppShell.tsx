@@ -13,7 +13,7 @@ import {
   AlertTriangle,
   HardDrive,
   RefreshCw,
-  MonitorCog,
+  Monitor,
 } from 'lucide-react';
 import type { SyncStatus, ViewRoute } from '../domain/types';
 import { DashpieLogo } from './Icons';
@@ -140,7 +140,7 @@ export function AppShell({
               aria-label="Desktop settings"
               title="Desktop settings"
             >
-              <MonitorCog size={18} aria-hidden="true" />
+              <Monitor size={18} aria-hidden="true" />
             </button>
           )}
 
