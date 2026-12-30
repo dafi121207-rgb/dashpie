@@ -1,0 +1,69 @@
+name: Windows Desktop Build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashpie-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Use npm with the Arborist peer-set fix
+        run: npm install --global npm@11.6.0
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Install stable Rust MSVC toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Generate application icons and build NSIS installer
+        run: npm run tauri:build
+
+      - name: Verify Windows installer output
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -File
+          if (-not $installer) {
+            throw "Tauri NSIS installer was not generated."
+          }
+          $installer | ForEach-Object {
+            $hash = Get-FileHash $_.FullName -Algorithm SHA256
+            Write-Host "$($_.Name) SHA256 $($hash.Hash)"
+          }
+
+      - name: Upload Windows installer and Rust lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashpie-windows-nsis
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/Cargo.lock
+          if-no-files-found: error
+          retention-days: 14
