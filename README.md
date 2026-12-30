@@ -78,7 +78,7 @@ npm run android:sync
 npm run android:open
 ```
 
-The Android CI workflow builds an unsigned debug APK for validation. It is not a release-signed APK. Capacitor Android has a different local WebView origin from the hosted PWA; complete cloud sync or export/import a backup before moving any unsynced local changes.
+The Android CI workflow builds a debug APK using the default debug key; it is not signed with a private release key. On Android, owner sessions are stored with the Android Keystore-backed secure-storage adapter; PWA and Windows sessions remain in their platform storage. Capacitor Android has a different local WebView origin from the hosted PWA. Finish cloud sync on the PWA before signing in to Android; the existing JSON restore is local-only and does not upload imported records to Supabase. Android OS app backup is disabled to avoid restoring device-bound encrypted session data without its Keystore key.
 
 ## Data and security
 
