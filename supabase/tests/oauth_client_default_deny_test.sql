@@ -10,6 +10,8 @@ declare
   ];
   v_actual_tables text[];
   v_policy_count integer;
+  v_owner_policy_count integer;
+  v_readonly_policy_count integer;
   v_bad_policy_count integer;
   v_private_rpc_count integer;
   v_helper_def text;
@@ -35,15 +37,32 @@ begin
          count(*) filter (
            where position(
              'is_dashpie_owner' in coalesce(qual, '') || ' ' || coalesce(with_check, '')
+           ) > 0
+         ),
+         count(*) filter (
+           where position(
+             'is_dashpie_readonly_oauth_client' in coalesce(qual, '') || ' ' || coalesce(with_check, '')
+           ) > 0
+         ),
+         count(*) filter (
+           where position(
+             'is_dashpie_owner' in coalesce(qual, '') || ' ' || coalesce(with_check, '')
            ) = 0
+             and position(
+               'is_dashpie_readonly_oauth_client' in coalesce(qual, '') || ' ' || coalesce(with_check, '')
+             ) = 0
          )
-    into v_policy_count, v_bad_policy_count
+    into v_policy_count, v_owner_policy_count, v_readonly_policy_count, v_bad_policy_count
   from pg_policies
   where schemaname = 'public';
 
-  if v_policy_count <> 11 or v_bad_policy_count <> 0 then
-    raise exception 'expected 11 owner-guarded public policies; found %, unguarded %',
-      v_policy_count, v_bad_policy_count;
+  if v_policy_count <> 14
+     or v_owner_policy_count <> 11
+     or v_readonly_policy_count <> 3
+     or v_bad_policy_count <> 0 then
+    raise exception
+      'expected 14 policies (11 owner + 3 MCP SELECT), found total %, owner %, MCP %, unguarded %',
+      v_policy_count, v_owner_policy_count, v_readonly_policy_count, v_bad_policy_count;
   end if;
 
   -- All private SECURITY DEFINER implementations must share the central guard.
