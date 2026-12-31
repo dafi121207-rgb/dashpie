@@ -281,7 +281,9 @@ Deno.serve(
               .select("id,project_id,title,content_md,updated_at")
               .is("deleted_at", null);
 
-            if (input.projectId) query = query.eq("project_id", input.projectId);
+            if (input.projectId) {
+              query = query.eq("project_id", input.projectId);
+            }
 
             const { data, error } = await query
               .order("updated_at", { ascending: false })
