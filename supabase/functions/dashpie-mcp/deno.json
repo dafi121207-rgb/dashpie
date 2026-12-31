@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "lib": ["deno.window", "deno.ns"],
+    "strict": true
+  },
+  "imports": {
+    "mcp-server": "npm:@modelcontextprotocol/server@2.0.0",
+    "supabase-middleware": "npm:@supabase/middleware@1.0.0",
+    "supabase-server": "npm:@supabase/server@1.6.0",
+    "zod": "npm:zod@4.3.6"
+  }
+}
