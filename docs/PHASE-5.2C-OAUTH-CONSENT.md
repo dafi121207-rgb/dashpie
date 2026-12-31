@@ -18,7 +18,7 @@ The app recognizes:
 
 This route is rendered outside the normal workspace shell but still uses the existing owner sign-in gate. If the owner is signed out, the existing sign-in form is shown without dropping the current URL or `authorization_id`. After sign-in, the consent screen loads.
 
-The route must be deployed on a public HTTPS origin configured as Supabase Auth's Site URL, and the hosting provider must support SPA deep-link fallback for `/oauth/consent`. The current GitHub Pages workflow is only a build/deploy workflow; the repository's Pages site is not currently an active public Dashpie origin. Do not enable OAuth Server until a working HTTPS consent URL has been verified from a clean browser session.
+The PWA is deployed at `https://dafi121207-rgb.github.io/dashpie/`. The GitHub Pages deployment workflow passed on commit `d75d2c3`; the owner has confirmed homepage sign-in and PWA↔Android sync. The consent route is included in the deployed bundle and the Pages workflow includes SPA deep-link fallback. However, a direct clean-session test of the exact `/oauth/consent` route with a real `authorization_id` has not been recorded yet. Do not mark that route-level check complete based only on homepage sign-in.
 
 ## Authorization protocol
 
@@ -53,10 +53,10 @@ Before enabling OAuth in Supabase:
 1. Deploy the PWA to a stable HTTPS origin with SPA deep-link fallback.
 2. Open the exact `/oauth/consent` URL directly and verify it loads (not a 404).
 3. Verify owner sign-in works from a fresh browser session and the query parameter survives login.
-4. Configure the Site URL and authorization path in Supabase.
-5. Enable OAuth Server while keeping Dynamic Client Registration disabled initially.
-6. Test using a manually registered test OAuth client and verify both approve and deny flows.
-7. Only then decide whether to enable Dynamic Client Registration. Registration allows arbitrary clients to attempt to register, so user approval and client monitoring must remain enabled.
+4. Recover and review the local Supabase config/migration baseline before hosted configuration changes.
+5. Remediate and test the private owner-config RLS issue and add a default-deny boundary for OAuth `client_id` tokens across workspace table and RPC access.
+6. Configure the GitHub Pages Site URL/base path and `/oauth/consent` authorization path in Supabase; verify the resulting URL is exactly `https://dafi121207-rgb.github.io/dashpie/oauth/consent`.
+7. Only after the security gates pass, enable OAuth Server, register a manual test client, and verify both approve and deny flows. Keep Dynamic Client Registration disabled.
 
 ## Security notes
 
