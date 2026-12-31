@@ -1,10 +1,15 @@
 const MAX_CLIENT_ID_LENGTH = 255;
 
-export function extractBearerToken(authorization: string | null): string | null {
+export function extractBearerToken(
+  authorization: string | null,
+): string | null {
   if (!authorization) return null;
-  const match = /^Bearer\s+([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i.exec(
-    authorization,
-  );
+
+  const match = /^Bearer\s+([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i
+    .exec(
+      authorization,
+    );
+
   return match?.[1] ?? null;
 }
 
