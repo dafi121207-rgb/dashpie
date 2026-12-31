@@ -464,7 +464,6 @@ Deno.serve(
           },
         );
 
-
         // Proposal tools are intentionally not task mutations. The database RPC
         // independently checks the verified OAuth client_id against the separate
         // disabled-by-default write grant and stores only a pending proposal.
@@ -474,7 +473,10 @@ Deno.serve(
           status: z.enum(["Todo", "Doing", "Done"]).optional(),
           priority: z.enum(["Low", "Medium", "High"]).optional(),
           projectId: z.string().trim().min(1).max(128).nullable().optional(),
-          dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isIsoDate, "Use a real YYYY-MM-DD date").or(z.literal("")).optional(),
+          dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
+            isIsoDate,
+            "Use a real YYYY-MM-DD date",
+          ).or(z.literal("")).optional(),
           requestKey: z.string().min(8).max(128),
         }).strict();
 
@@ -488,10 +490,19 @@ Deno.serve(
           projectId: z.string().trim().min(1).max(128).nullable().optional(),
           dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isIsoDate, "Use a real YYYY-MM-DD date").or(z.literal("")).optional(),
           requestKey: z.string().min(8).max(128),
-        }).strict().refine((input) =>
-          ["title", "description", "status", "priority", "projectId", "dueDate"]
-            .some((key) => Object.prototype.hasOwnProperty.call(input, key)),
-        { message: "At least one task field must be supplied." });
+        }).strict().refine(
+          (input) =>
+            [
+              "title",
+              "description",
+              "status",
+              "priority",
+              "projectId",
+              "dueDate",
+            ]
+              .some((key) => Object.prototype.hasOwnProperty.call(input, key)),
+          { message: "At least one task field must be supplied." },
+        );
 
         server.registerTool(
           "dashpie_propose_task_create",
@@ -520,8 +531,13 @@ Deno.serve(
               },
             );
             if (error) {
-              console.error("Dashpie MCP task-create proposal rejected:", error.code);
-              throw new Error("Dashpie could not record this task proposal. Check the write grant and proposal fields.");
+              console.error(
+                "Dashpie MCP task-create proposal rejected:",
+                error.code,
+              );
+              throw new Error(
+                "Dashpie could not record this task proposal. Check the write grant and proposal fields.",
+              );
             }
             return textResult(data);
           },
@@ -554,8 +570,13 @@ Deno.serve(
               },
             );
             if (error) {
-              console.error("Dashpie MCP task-update proposal rejected:", error.code);
-              throw new Error("Dashpie could not record this task proposal. Check the write grant, task version, and proposal fields.");
+              console.error(
+                "Dashpie MCP task-update proposal rejected:",
+                error.code,
+              );
+              throw new Error(
+                "Dashpie could not record this task proposal. Check the write grant, task version, and proposal fields.",
+              );
             }
             return textResult(data);
           },
