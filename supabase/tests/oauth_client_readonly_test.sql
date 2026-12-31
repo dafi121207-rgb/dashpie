@@ -425,7 +425,7 @@ begin
   select count(*) into v_count from public.notes where user_id = v_user_id;
   if v_count <> 0 then raise exception 'disabled OAuth client unexpectedly read notes'; end if;
 end;
-$;
+$$;
 
 reset role;
 rollback;
