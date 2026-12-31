@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthGate } from './components/AuthGate';
 import { OAuthConsentPage } from './components/OAuthConsentPage';
+import { OAuthGrantsModal } from './components/OAuthGrantsModal';
 import { AppShell } from './components/AppShell';
 import { BackupModal } from './components/BackupModal';
 import { DashboardView } from './components/DashboardView';
@@ -29,6 +30,7 @@ import type {
   SyncConflictResolution,
 } from './domain/types';
 import { deriveSyncStatus } from './services/syncAdapter';
+import { dashpieAuth } from './services/supabaseAuth';
 import { syncAdapter, syncConflictService, workspaceService } from './services/workspaceService';
 import { isDesktopReminderEnabled, isDesktopShell, listenForDesktopQuickSearch, sendDesktopNotification } from './platform/desktop';
 import { getAndroidBackAction, listenForAndroidAppResume, listenForAndroidBackButton, minimizeAndroidApp } from './platform/android';
@@ -52,6 +54,7 @@ function WorkspaceApp() {
   const [devicesOpen, setDevicesOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [desktopSettingsOpen, setDesktopSettingsOpen] = useState(false);
+  const [oauthGrantsOpen, setOAuthGrantsOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -227,6 +230,7 @@ function WorkspaceApp() {
         setDevicesOpen(false);
         setLibraryOpen(false);
         setDesktopSettingsOpen(false);
+        setOAuthGrantsOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -252,6 +256,8 @@ function WorkspaceApp() {
   const loadMutations = useCallback(() => workspaceService.listMutations(40), []);
   const loadConflicts = useCallback(() => syncConflictService.listUnresolved(), []);
   const loadDevices = useCallback(() => syncAdapter.listDevices(), []);
+  const loadOAuthGrants = useCallback(() => dashpieAuth.listOAuthGrants(), []);
+  const revokeOAuthGrant = useCallback((clientId: string) => dashpieAuth.revokeOAuthGrant(clientId), []);
   const handleRevokeDevice = useCallback(async (deviceId: string) => {
     await syncAdapter.revokeDevice(deviceId);
     await refresh();
@@ -291,6 +297,7 @@ function WorkspaceApp() {
       onOpenSync={() => setSyncOpen(true)}
       isDesktop={isDesktopShell()}
       onOpenDesktopSettings={() => setDesktopSettingsOpen(true)}
+      onOpenOAuthGrants={() => setOAuthGrantsOpen(true)}
     >
       {error && <ErrorBanner message={error} onRetry={() => void refresh()} />}
 
@@ -506,6 +513,12 @@ function WorkspaceApp() {
             onLoadDevices={loadDevices}
             onRevoke={handleRevokeDevice}
             onRecoverCurrentDevice={handleRecoverCurrentDevice}
+          />
+          <OAuthGrantsModal
+            open={oauthGrantsOpen}
+            onClose={() => setOAuthGrantsOpen(false)}
+            onLoad={loadOAuthGrants}
+            onRevoke={revokeOAuthGrant}
           />
           {isDesktopShell() && (
             <DesktopSettingsModal

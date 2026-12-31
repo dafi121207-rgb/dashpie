@@ -14,6 +14,7 @@ import {
   HardDrive,
   RefreshCw,
   Monitor,
+  ShieldCheck,
 } from 'lucide-react';
 import type { SyncStatus, ViewRoute } from '../domain/types';
 import { DashpieLogo } from './Icons';
@@ -45,6 +46,7 @@ export function AppShell({
   onOpenSync,
   isDesktop,
   onOpenDesktopSettings,
+  onOpenOAuthGrants,
   children,
 }: {
   route: ViewRoute;
@@ -58,6 +60,7 @@ export function AppShell({
   onOpenSync: () => void;
   isDesktop: boolean;
   onOpenDesktopSettings: () => void;
+  onOpenOAuthGrants: () => void;
   children: ReactNode;
 }) {
   const SyncIcon =
@@ -153,6 +156,15 @@ export function AppShell({
           >
             <DatabaseBackup size={18} aria-hidden="true" />
           </button>
+          <button
+            type="button"
+            className="icon-btn mobile-only-action"
+            onClick={onOpenOAuthGrants}
+            aria-label="Authorized applications"
+            title="Authorized applications"
+          >
+            <ShieldCheck size={18} aria-hidden="true" />
+          </button>
         </div>
       </header>
 
@@ -177,6 +189,15 @@ export function AppShell({
               title="Backup & Restore"
             >
               <DatabaseBackup size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onOpenOAuthGrants}
+              aria-label="Authorized applications"
+              title="Authorized applications"
+            >
+              <ShieldCheck size={18} aria-hidden="true" />
             </button>
             <button
               type="button"

@@ -1,5 +1,45 @@
 # Phase 5.8 — MCP Inspector preflight and acceptance
 
+## Live acceptance addendum — 2026-12-31
+
+The production acceptance progressed beyond the original preflight snapshot:
+
+- Supabase Edge Function `dashpie-mcp` is ACTIVE v2 and exposes six tools.
+- OAuth Server is enabled; Dynamic Client Registration remains OFF.
+- A manually registered public PKCE test client completed the Inspector authorization flow and listed all six tools.
+- The owner-approved client was temporarily enabled in the private read-only allowlist; positive read-only checks returned the expected synthetic workspace records.
+- The same client was then disabled. A previously issued access token returned zero projects, tasks, and notes through the workspace summary. The allowlist entry remains disabled.
+- This proves the database allowlist is an immediate read barrier. It does **not** prove the OAuth grant or refresh token has been revoked.
+
+### Owner-session grant management
+
+Dashpie now includes an Authorized Applications control in the workspace utility rail. It uses the signed-in owner's session and the Supabase Auth user-facing endpoints:
+
+- `GET /auth/v1/user/oauth/grants` to list the current user's OAuth grants.
+- `DELETE /auth/v1/user/oauth/grants?client_id=<client-id>` to revoke the selected grant.
+
+The UI requires explicit confirmation before revocation. Supabase Auth documents that grant revocation deletes active sessions for that OAuth client and invalidates associated refresh tokens. The allowlist remains a separate immediate RLS barrier and must stay disabled until a new, separately approved authorization test.
+
+After this source change is deployed, open Dashpie → Authorized Applications, locate the Inspector test app, and revoke it. Then verify the app no longer appears in the list and that the old refresh token cannot mint a new access token. Never copy credentials into chat or logs.
+
+### SEP-2352 warning triage
+
+The warning `stored OAuth credential has no 'issuer' stamp` is emitted when the MCP SDK reads a persisted OAuth credential without an issuer binding. SEP-2352 requires credentials to be isolated by authorization-server issuer. The warning can indicate a legacy pre-upgrade Inspector record or an Inspector OAuth provider that does not round-trip the SDK-added issuer field; it is not evidence of a Supabase server-side OAuth misconfiguration by itself.
+
+For the Inspector acceptance test:
+
+1. Disconnect the Dashpie MCP server in Inspector.
+2. Clear only the Inspector's saved OAuth state/credentials for this server using Inspector's own UI/storage controls. Keep the state outside the repository and do not share it.
+3. Reconnect using the same registered public client and complete PKCE again.
+4. Confirm the warning is absent. If it persists after a clean state and a current Inspector release, record the Inspector version and report it upstream; do not suppress the warning or weaken issuer validation.
+
+References:
+- MCP Inspector issuer-bound OAuth storage: https://github.com/modelcontextprotocol/inspector/blob/main/core/auth/store.ts
+- TypeScript SDK SEP-2352 handling: https://github.com/modelcontextprotocol/typescript-sdk/blob/main/packages/client/src/client/auth.ts
+- SDK v2 migration notes: https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2.html
+
+**Phase 5.8C remains open** until the owner-session grant revocation is actually performed and the refresh-token rejection is verified, the SEP-2352 warning is resolved or explicitly documented as an Inspector-side limitation, and the normal PWA/Android smoke test is reconfirmed.
+
 ## Purpose
 
 Prepare a repeatable, credential-free production preflight and a controlled MCP Inspector acceptance procedure for the five read-only workspace tools from Phase 5.7.
