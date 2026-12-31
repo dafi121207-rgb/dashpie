@@ -81,7 +81,7 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] 5.2G Harden the private owner-config table with forced RLS, no client grants/policies, and catalog regression tests (see `docs/PHASE-5.2G-OWNER-CONFIG-HARDENING.md`).
 - [x] 5.2H Deny OAuth `client_id` tokens by default in the centralized owner guard; test all workspace RLS policies and sync/device RPC boundaries while preserving direct PWA/Android sessions (see `docs/PHASE-5.2H-OAUTH-CLIENT-DEFAULT-DENY.md`).
 - [x] 5.2I Apply and verify the Phase 5.2G/5.2H security migrations in production; align repository migration timestamps with the remote ledger (see `docs/PHASE-5.2I-PRODUCTION-MIGRATION.md`).
-- [ ] 5.2J Complete the real owner-session smoke test on the live PWA and Android app after the production database hardening; confirm sign-in, workspace CRUD and cross-device sync remain functional.
+- [x] 5.2J Complete the owner-confirmed live PWA + Android smoke test after production hardening: both apps remained signed in, workspace changes were saved, and two-way cross-device sync succeeded.
 - [ ] 5.3 Build and deploy the authenticated remote HTTPS MCP Edge Function.
 - [ ] 5.4 Add OAuth-client-aware RLS so direct Dashpie sessions retain CRUD while approved MCP clients are read-only.
 - [ ] 5.5 Register read-only tools for workspace summary, projects, tasks, notes, and deadlines; test data minimization and prompt-injection boundaries.
