@@ -8,6 +8,10 @@ Endpoint:
 
 `https://dbqobifiivrnumycfgqo.supabase.co/functions/v1/dashpie-mcp`
 
+Protected resource metadata endpoint:
+
+`https://dbqobifiivrnumycfgqo.supabase.co/functions/v1/dashpie-mcp/oauth-protected-resource`
+
 ## Authentication boundary
 
 The function uses this middleware order:
@@ -16,7 +20,7 @@ The function uses this middleware order:
 2. `withSupabase({ auth: "user" })` validates the caller's Supabase user token and supplies a user-scoped Supabase client.
 3. MCP tools execute only inside the authenticated handler. Any future database operation must use this user-scoped client and remain subject to Postgres RLS.
 
-The Supabase Edge Function gateway's JWT verification is disabled **for this function only** (`verify_jwt = false`) so the protected-resource middleware can answer discovery requests and return the OAuth challenge before authentication. This does not make workspace tools public: `withSupabase` validates user tokens in the function. The only unauthenticated surface is OAuth resource metadata/challenge handling.
+The Supabase Edge Function gateway's JWT verification is disabled **for this function only** (`verify_jwt = false`) so the protected-resource middleware can answer discovery requests and return the OAuth challenge before authentication. This does not make workspace tools public: `withSupabase` validates user tokens in the function. The only intended unauthenticated surface is OAuth resource metadata/challenge handling.
 
 ## Deliberate Phase 5.3 limitation
 
@@ -33,13 +37,27 @@ Workspace access is intentionally deferred until Phase 5.4 establishes and tests
 - Zod pinned to `4.3.6`.
 - No service-role key, database password, custom JWT signing key, or new secret is added to source.
 
-## Verification
+## Production deployment record
 
-The CI workflow type-checks the Edge Function with Deno. After deployment, verify:
+- GitHub PR [#31](https://github.com/dafi121207-rgb/dashpie/pull/31) merged as `5ed8bdc26d1cf27057889452cdd744d5dd9a8699`.
+- Supabase function `dashpie-mcp` deployed and confirmed `ACTIVE`, version `1`, with per-function `verify_jwt=false`.
+- The deployed function source was retrieved from Supabase and matched the merged repository source.
+- Supabase project remained `ACTIVE_HEALTHY`.
+- OAuth table counts remained zero: 0 clients, 0 authorizations, and 0 consents.
+- No production database migration, table/policy change, OAuth setting, DCR setting, or JWT signing key was changed in this phase.
 
-- The function is present in Supabase.
-- The OAuth protected-resource metadata endpoint responds over HTTPS.
-- An unauthenticated MCP initialize request receives HTTP 401 and a `WWW-Authenticate` challenge.
-- No OAuth Server/DCR setting was enabled and no workspace data was exposed.
+## Verification status
+
+Completed:
+- Deno formatting and `deno check index.ts` passed in GitHub Actions.
+- Main CI, Supabase database baseline, Android debug build, Windows installer build, Windows install/launch/uninstall smoke test, and GitHub Pages deploy passed for PR #31.
+- Supabase control plane reports the deployed function as ACTIVE and the deployment source was retrieved successfully.
+
+Pending live HTTP smoke test:
+- GET the protected-resource metadata endpoint and confirm a valid JSON metadata response.
+- POST an unauthenticated MCP `initialize` request to the function root and confirm HTTP 401 with a `WWW-Authenticate` resource-metadata challenge.
+- Confirm no workspace content is returned to unauthenticated requests.
+
+The current execution environment could verify the Supabase deployment control plane, but could not make a direct HTTP request to the function endpoint. Do not treat the two HTTP smoke checks above as passed until their actual responses are observed.
 
 The real OAuth handshake and MCP client connection are reserved for the later gated integration phase.
