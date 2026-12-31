@@ -47,11 +47,12 @@ export function OAuthGrantsModal({
   }, [open, onLoad]);
 
   const revoke = async (grant: OAuthGrant) => {
-    setBusyId(grant.client_id);
+    const clientId = grant.client.id;
+    setBusyId(clientId);
     setError(null);
     setNotice(null);
     try {
-      await onRevoke(grant.client_id);
+      await onRevoke(clientId);
       setConfirmingId(null);
       setNotice('Akses aplikasi berhasil dicabut. Refresh token untuk grant ini telah dinonaktifkan oleh Supabase Auth.');
       await refresh();
@@ -87,29 +88,30 @@ export function OAuthGrantsModal({
         ) : (
           <div className="device-list">
             {grants.map((grant) => {
-              const name = grant.client?.name || grant.client_name || 'Aplikasi OAuth';
+              const clientId = grant.client.id;
+              const name = grant.client.name || 'Aplikasi OAuth';
               return (
-                <article className="device-card" key={grant.id || grant.client_id}>
+                <article className="device-card" key={clientId}>
                   <div className="device-card-main">
                     <div className="device-icon"><AppWindow size={19} /></div>
                     <div className="device-card-copy">
                       <strong>{name}</strong>
-                      <span className="muted-text">Diberi akses: {formatDate(grant.created_at)}</span>
+                      <span className="muted-text">Diberi akses: {formatDate(grant.granted_at)}</span>
                       <span className="muted-text">Scope: {grant.scopes?.length ? grant.scopes.join(', ') : 'Tidak tercantum'}</span>
-                      <span className="muted-text mono">{grant.client_id}</span>
+                      <span className="muted-text mono">{clientId}</span>
                     </div>
                   </div>
                   <div className="device-card-action">
-                    {confirmingId === grant.client_id ? (
+                    {confirmingId === clientId ? (
                       <div className="device-confirm">
                         <span className="muted-text"><AlertTriangle size={13} /> Cabut akses aplikasi ini?</span>
-                        <button type="button" className="btn btn-sm btn-primary" onClick={() => void revoke(grant)} disabled={busyId === grant.client_id}>
+                        <button type="button" className="btn btn-sm btn-primary" onClick={() => void revoke(grant)} disabled={busyId === clientId}>
                           {busyId === grant.client_id ? 'Mencabut…' : 'Ya, cabut akses'}
                         </button>
                         <button type="button" className="btn btn-sm btn-secondary" onClick={() => setConfirmingId(null)} disabled={busyId === grant.client_id}>Batal</button>
                       </div>
                     ) : (
-                      <button type="button" className="btn btn-sm btn-secondary" onClick={() => setConfirmingId(grant.client_id)}>Cabut akses</button>
+                      <button type="button" className="btn btn-sm btn-secondary" onClick={() => setConfirmingId(clientId)}>Cabut akses</button>
                     )}
                   </div>
                 </article>
