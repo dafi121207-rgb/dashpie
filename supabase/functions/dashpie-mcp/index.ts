@@ -32,21 +32,6 @@ const reportReadError = (operation: string, message: string): never => {
   throw new Error("Dashpie could not complete this read request.");
 };
 
-const createHandler = (supabase: {
-  auth: {
-    getUser: () => Promise<{
-      data: { user: { id: string } | null };
-      error: { message: string } | null;
-    }>;
-    getClaims: (jwt: string) => Promise<{
-      data: { claims: unknown } | null;
-      error: { message: string } | null;
-    }>;
-  };
-}) => {
-  throw new Error("createHandler must be initialized inside the request-scoped Supabase context.");
-};
-
 Deno.serve(
   pipeline(
     [
