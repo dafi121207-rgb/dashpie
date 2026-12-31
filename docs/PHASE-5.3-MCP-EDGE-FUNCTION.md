@@ -52,12 +52,14 @@ Completed:
 - Deno formatting and `deno check index.ts` passed in GitHub Actions.
 - Main CI, Supabase database baseline, Android debug build, Windows installer build, Windows install/launch/uninstall smoke test, and GitHub Pages deploy passed for PR #31.
 - Supabase control plane reports the deployed function as ACTIVE and the deployment source was retrieved successfully.
+- Owner-run live HTTPS smoke tests passed:
+  - `GET /oauth-protected-resource` returned **HTTP 200 OK** with JSON identifying this MCP resource, the Supabase Auth authorization server, and bearer-header authentication.
+  - Unauthenticated `POST /` with an MCP `initialize` request returned **HTTP 401 Unauthorized** and a `WWW-Authenticate: Bearer resource_metadata=".../oauth-protected-resource"` challenge. Supabase middleware reported `MISSING_CREDENTIALS` in user-auth mode.
+- The unauthenticated request returned no workspace content. The only registered tool remains `dashpie_status`, which exposes no workspace data.
 
-Pending live HTTP smoke test:
-- GET the protected-resource metadata endpoint and confirm a valid JSON metadata response.
-- POST an unauthenticated MCP `initialize` request to the function root and confirm HTTP 401 with a `WWW-Authenticate` resource-metadata challenge.
-- Confirm no workspace content is returned to unauthenticated requests.
+Still gated:
+- A real OAuth authorization/consent/token exchange and an authenticated MCP client connection have not been tested because the production OAuth Server remains OFF.
+- Phase 5.4 must establish and test explicit OAuth-client read-only access before any workspace tools are added.
+- OAuth Server and Dynamic Client Registration remain OFF. No production schema/policy change or JWT signing-key change was made in Phase 5.3.
 
-The current execution environment could verify the Supabase deployment control plane, but could not make a direct HTTP request to the function endpoint. Do not treat the two HTTP smoke checks above as passed until their actual responses are observed.
-
-The real OAuth handshake and MCP client connection are reserved for the later gated integration phase.
+The two direct HTTP responses above were observed by the owner against the deployed production endpoint and satisfy the Phase 5.3 HTTP smoke-test gate.
