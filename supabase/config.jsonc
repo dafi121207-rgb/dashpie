@@ -2,8 +2,14 @@
   "project_id": "dashpie",
   "api": {
     "enabled": true,
-    "schemas": ["public", "graphql_public"],
-    "extra_search_path": ["public", "extensions"],
+    "schemas": [
+      "public",
+      "graphql_public"
+    ],
+    "extra_search_path": [
+      "public",
+      "extensions"
+    ],
     "max_rows": 1000
   },
   "db": {
@@ -18,5 +24,10 @@
     ],
     "enable_signup": false,
     "jwt_expiry": 3600
+  },
+  "functions": {
+    "dashpie-mcp": {
+      "verify_jwt": false
+    }
   }
 }
