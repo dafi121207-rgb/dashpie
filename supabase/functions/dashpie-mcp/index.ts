@@ -2,10 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 import { createMcpHandler, McpServer } from "mcp-server";
 import { pipeline } from "supabase-middleware";
-import {
-  withOAuthProtectedResource,
-  withSupabase,
-} from "supabase-server";
+import { withOAuthProtectedResource, withSupabase } from "supabase-server";
 import { z } from "zod";
 
 const createHandler = (supabase: {
