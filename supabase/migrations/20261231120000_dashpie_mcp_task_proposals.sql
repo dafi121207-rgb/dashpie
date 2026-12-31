@@ -77,6 +77,7 @@ declare
   v_hash text;
   v_project_id text;
   v_task_version integer;
+  v_expires_at timestamptz;
 begin
   if v_user_id is null or not private.is_dashpie_owner() then
     raise exception using errcode = '42501', message = 'Dashpie owner authentication required';
@@ -88,7 +89,7 @@ begin
      or length(v_request_key) < 8 or length(v_request_key) > 128 then
     raise exception using errcode = '22023', message = 'Invalid proposal identity';
   end if;
-  if p_operation not in ('task.create', 'task.update')
+  if p_operation is null or p_operation not in ('task.create', 'task.update')
      or jsonb_typeof(p_payload) is distinct from 'object'
      or octet_length(p_payload::text) > 8192 then
     raise exception using errcode = '22023', message = 'Invalid task proposal';
@@ -158,7 +159,7 @@ begin
   ) values (
     v_user_id, v_client_id, v_request_key, p_operation, p_entity_id, p_base_version, p_payload, v_hash
   ) on conflict (user_id, oauth_client_id, request_key) do nothing
-  returning id into v_proposal_id;
+  returning id, expires_at into v_proposal_id, v_expires_at;
   if v_proposal_id is null then
     select * into v_existing from private.dashpie_task_proposals
     where user_id = v_user_id and oauth_client_id = v_client_id and request_key = v_request_key;
@@ -169,7 +170,7 @@ begin
       'status', v_existing.status, 'expires_at', v_existing.expires_at, 'duplicate', true);
   end if;
   return jsonb_build_object('proposal_id', v_proposal_id, 'operation', p_operation,
-    'status', 'pending', 'expires_at', now() + interval '10 minutes', 'duplicate', false);
+    'status', 'pending', 'expires_at', v_expires_at, 'duplicate', false);
 end;
 $$;
 revoke all on function private.dashpie_create_task_proposal(text, text, integer, jsonb, text) from public, anon;
