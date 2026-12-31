@@ -1,5 +1,17 @@
 # Phase 5.8 — MCP Inspector preflight and acceptance
 
+## Owner-confirmed post-deployment update — 2026-12-31
+
+After PR #37 was merged and the GitHub Pages deployment completed, the owner used Dashpie → Authorized Applications and reported the following provider result in the deployed UI:
+
+- The Inspector test app was successfully removed from the authorized-applications list.
+- The UI reported that Supabase Auth had disabled the refresh token for the revoked grant and removed the OAuth client's active sessions.
+- The UI showed that no applications remained authorized.
+
+This is owner-confirmed evidence from the Supabase Auth-backed UI. It is not a separate captured attempt to exchange the revoked refresh token after revocation. Keep the read-only allowlist entry disabled independently; its earlier zero-row result established a separate immediate data-access barrier.
+
+The MCP Inspector SEP-2352 issuer-stamp warning has not yet been cleared with a clean credential state, and the final post-revocation PWA/Android smoke check is not recorded. Therefore Phase 5.8C remains open for those remaining checks only; grant-management implementation, deployment, and the owner-confirmed revocation action are complete.
+
 ## Live acceptance addendum — 2026-12-31
 
 The production acceptance progressed beyond the original preflight snapshot:
@@ -20,7 +32,7 @@ Dashpie now includes an Authorized Applications control in the workspace utility
 
 The UI requires explicit confirmation before revocation. Supabase Auth documents that grant revocation deletes active sessions for that OAuth client and invalidates associated refresh tokens. The allowlist remains a separate immediate RLS barrier and must stay disabled until a new, separately approved authorization test.
 
-After this source change is deployed, open Dashpie → Authorized Applications, locate the Inspector test app, and revoke it. Then verify the app no longer appears in the list and that the old refresh token cannot mint a new access token. Never copy credentials into chat or logs.
+Deployment and owner-side revocation are now complete. The owner confirmed the app disappeared from Authorized Applications and the UI reported the grant's active sessions and refresh token were invalidated. A separate post-revocation refresh-token exchange attempt is not recorded. Never copy credentials into chat or logs.
 
 ### SEP-2352 warning triage
 
@@ -38,7 +50,7 @@ References:
 - TypeScript SDK SEP-2352 handling: https://github.com/modelcontextprotocol/typescript-sdk/blob/main/packages/client/src/client/auth.ts
 - SDK v2 migration notes: https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2.html
 
-**Phase 5.8C remains open** until the owner-session grant revocation is actually performed and the refresh-token rejection is verified, the SEP-2352 warning is resolved or explicitly documented as an Inspector-side limitation, and the normal PWA/Android smoke test is reconfirmed.
+**Phase 5.8C remains open only for the remaining acceptance checks:** clear or explicitly document the SEP-2352 warning after a clean Inspector credential state, and reconfirm the normal PWA/Android smoke test. The owner-session grant UI is deployed and the owner has confirmed the revoke action and provider-reported refresh-token invalidation (see the post-deployment update above).
 
 ## Purpose
 
