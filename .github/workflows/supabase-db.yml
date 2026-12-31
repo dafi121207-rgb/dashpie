@@ -45,6 +45,12 @@ jobs:
       - name: Verify local migration history
         run: supabase migration list --local
 
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run owner-config security assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/owner_config_security_test.sql
+
       - name: Stop local Supabase stack
         if: always()
         run: supabase stop
