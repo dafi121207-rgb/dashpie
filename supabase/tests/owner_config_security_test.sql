@@ -23,7 +23,14 @@ begin
 
   if has_table_privilege('anon', 'private.dashpie_owner_config', 'select')
      or has_table_privilege('authenticated', 'private.dashpie_owner_config', 'select')
-     or exists (\n       select 1\n       from pg_class c\n       join pg_namespace n on n.oid = c.relnamespace\n       cross join lateral aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a\n       where n.nspname = 'private' and c.relname = 'dashpie_owner_config'\n         and a.grantee = 0 and a.privilege_type = 'SELECT'\n     ) then
+     or exists (
+       select 1
+       from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+       cross join lateral aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+       where n.nspname = 'private' and c.relname = 'dashpie_owner_config'
+         and a.grantee = 0 and a.privilege_type = 'SELECT'
+     ) then
     raise exception 'client roles must not read owner config directly';
   end if;
 
