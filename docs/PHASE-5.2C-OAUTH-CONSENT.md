@@ -18,7 +18,7 @@ The app recognizes:
 
 This route is rendered outside the normal workspace shell but still uses the existing owner sign-in gate. If the owner is signed out, the existing sign-in form is shown without dropping the current URL or `authorization_id`. After sign-in, the consent screen loads.
 
-The PWA is deployed at `https://dafi121207-rgb.github.io/dashpie/`. The GitHub Pages deployment workflow passed on commit `d75d2c3`; the owner has confirmed homepage sign-in and PWA↔Android sync. The consent route is included in the deployed bundle and the Pages workflow includes SPA deep-link fallback. However, a direct clean-session test of the exact `/oauth/consent` route with a real `authorization_id` has not been recorded yet. Do not mark that route-level check complete based only on homepage sign-in.
+The PWA is deployed at `https://dafi121207-rgb.github.io/dashpie/`. The GitHub Pages deployment workflow passed on commit `d75d2c3`; the owner has confirmed homepage sign-in and PWA↔Android sync. The owner also opened the exact `/oauth/consent?authorization_id=TEST123` URL directly in a new tab while already signed in. The consent route loaded, the `authorization_id` remained in the address bar, and the request reached Supabase Auth. Supabase returned the expected `OAuth server disabled` verification error because the placeholder ID is not a real authorization and OAuth Server remains OFF. This validates the deployed deep link and query preservation, but does not validate a real authorization, sign-in redirect from a signed-out session, or approve/deny flow.
 
 ## Authorization protocol
 
