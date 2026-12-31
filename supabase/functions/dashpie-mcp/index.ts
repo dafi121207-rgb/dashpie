@@ -431,7 +431,8 @@ Deno.serve(
             }
 
             const taskRows = (tasks.data ?? []) as unknown as TaskRow[];
-            const projectRows = (projects.data ?? []) as unknown as ProjectDeadlineRow[];
+            const projectRows =
+              (projects.data ?? []) as unknown as ProjectDeadlineRow[];
 
             const items = [
               ...taskRows.map((task) => ({
