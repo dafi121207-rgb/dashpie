@@ -106,9 +106,9 @@ export function OAuthGrantsModal({
                       <div className="device-confirm">
                         <span className="muted-text"><AlertTriangle size={13} /> Cabut akses aplikasi ini?</span>
                         <button type="button" className="btn btn-sm btn-primary" onClick={() => void revoke(grant)} disabled={busyId === clientId}>
-                          {busyId === grant.client_id ? 'Mencabut…' : 'Ya, cabut akses'}
+                          {busyId === clientId ? 'Mencabut…' : 'Ya, cabut akses'}
                         </button>
-                        <button type="button" className="btn btn-sm btn-secondary" onClick={() => setConfirmingId(null)} disabled={busyId === grant.client_id}>Batal</button>
+                        <button type="button" className="btn btn-sm btn-secondary" onClick={() => setConfirmingId(null)} disabled={busyId === clientId}>Batal</button>
                       </div>
                     ) : (
                       <button type="button" className="btn btn-sm btn-secondary" onClick={() => setConfirmingId(clientId)}>Cabut akses</button>
