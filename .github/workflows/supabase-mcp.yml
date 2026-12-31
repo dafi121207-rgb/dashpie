@@ -1,0 +1,43 @@
+name: Supabase MCP Edge Function
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/dashpie-mcp/**"
+      - "supabase/config.jsonc"
+      - ".github/workflows/supabase-mcp.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/dashpie-mcp/**"
+      - "supabase/config.jsonc"
+      - ".github/workflows/supabase-mcp.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-mcp-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  edge-function:
+    name: Type-check authenticated MCP Edge Function
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check formatting
+        run: deno fmt --check supabase/functions/dashpie-mcp
+
+      - name: Type-check Edge Function
+        working-directory: supabase/functions/dashpie-mcp
+        run: deno check index.ts
