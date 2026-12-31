@@ -79,7 +79,7 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [ ] 5.2E Prepare Supabase Auth Site URL and authorization-path configuration; activate OAuth Server and create a manual test client only after 5.2F, 5.2G and 5.2H pass. Keep Dynamic Client Registration OFF.
 - [x] 5.2F Recover and commit the reviewed local Supabase config/migration baseline before changing hosted Auth or database configuration (see `docs/PHASE-5.2F-SUPABASE-BASELINE.md`).
 - [x] 5.2G Harden the private owner-config table with forced RLS, no client grants/policies, and catalog regression tests (see `docs/PHASE-5.2G-OWNER-CONFIG-HARDENING.md`).
-- [ ] 5.2H Add and test a default-deny boundary for OAuth `client_id` tokens across workspace tables and callable RPCs, preserving direct PWA/Android sessions. OAuth tokens must not inherit the owner session's broad permissions.
+- [x] 5.2H Deny OAuth `client_id` tokens by default in the centralized owner guard; test all workspace RLS policies and sync/device RPC boundaries while preserving direct PWA/Android sessions (see `docs/PHASE-5.2H-OAUTH-CLIENT-DEFAULT-DENY.md`).
 - [ ] 5.3 Build and deploy the authenticated remote HTTPS MCP Edge Function.
 - [ ] 5.4 Add OAuth-client-aware RLS so direct Dashpie sessions retain CRUD while approved MCP clients are read-only.
 - [ ] 5.5 Register read-only tools for workspace summary, projects, tasks, notes, and deadlines; test data minimization and prompt-injection boundaries.
