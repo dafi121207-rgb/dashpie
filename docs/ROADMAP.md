@@ -74,17 +74,19 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] 5.2A Audit the live Supabase project, RLS policies, grants, RPC trust boundaries, Edge Functions, and repository configuration (see `docs/PHASE-5.2-SUPABASE-AUTH-AUDIT.md`).
 - [x] 5.2B Verify the active asymmetric JWT signing key in Supabase Dashboard (ECC P-256 / ES256); confirm OAuth Server is still OFF and legacy HS256 is retained only as a previously used key.
 - [x] 5.2C Implement the owner-authenticated OAuth consent route, display requested scopes, and handle approve/deny responses (see `docs/PHASE-5.2C-OAUTH-CONSENT.md`).
-- [ ] 5.2D Deploy the consent route to a stable public HTTPS origin with SPA deep-link fallback; verify the exact URL before changing Supabase Auth settings.
-- [ ] 5.2E Configure the Supabase Site URL and authorization path; test a manually registered OAuth client with Dynamic Client Registration still OFF.
+- [x] 5.2D Deploy the PWA to the stable GitHub Pages HTTPS origin with SPA fallback; the Pages deploy workflow passed on `d75d2c3`, and the owner confirmed PWA sign-in and PWA↔Android sync.
+- [ ] 5.2D Verify the exact `/oauth/consent` deep link in a clean browser session, including preservation of `authorization_id` through sign-in. Do not treat homepage login as this route-level test.
+- [ ] 5.2E Prepare Supabase Auth Site URL and authorization-path configuration; activate OAuth Server and create a manual test client only after 5.2F, 5.2G and 5.2H pass. Keep Dynamic Client Registration OFF.
 - [ ] 5.2F Recover and commit the reviewed local Supabase config/migration baseline before changing hosted Auth or database configuration.
 - [ ] 5.2G Review and test the private owner-config RLS remediation without disrupting existing owner RPCs.
+- [ ] 5.2H Add and test a default-deny boundary for OAuth `client_id` tokens across workspace tables and callable RPCs, preserving direct PWA/Android sessions. OAuth tokens must not inherit the owner session's broad permissions.
 - [ ] 5.3 Build and deploy the authenticated remote HTTPS MCP Edge Function.
 - [ ] 5.4 Add OAuth-client-aware RLS so direct Dashpie sessions retain CRUD while approved MCP clients are read-only.
 - [ ] 5.5 Register read-only tools for workspace summary, projects, tasks, notes, and deadlines; test data minimization and prompt-injection boundaries.
 - [ ] 5.6 Test the endpoint with MCP Inspector and a supported Claude/ChatGPT client, then document setup and revocation.
 - [ ] 5.7 Add narrowly scoped write tools with explicit confirmation and audit logging only after read-only security tests pass.
 
-**Gate:** each approved MCP client authenticates as the owner but has only its explicitly granted permissions; the Dashpie Android/Windows/PWA clients retain their existing functionality. OAuth Server and Dynamic Client Registration stay disabled until the consent origin and approval/denial flow are verified.
+**Gate:** each approved MCP client authenticates as the owner but has only its explicitly granted permissions; the Dashpie Android/Windows/PWA clients retain their existing functionality. Keep OAuth Server disabled until the consent deep link is verified, the local baseline is recovered, private owner-config RLS is remediated, and OAuth-client tokens are denied by default at both table and RPC boundaries. Keep Dynamic Client Registration disabled throughout the initial manual-client test.
 ## Phase 6 — Repeatable GitHub releases
 - [ ] Add CI for typecheck, tests and PWA build.
 - [ ] Add tag-driven Windows and Android build workflow.
