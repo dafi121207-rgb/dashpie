@@ -18,7 +18,7 @@ The seven SQL files in `supabase/migrations/` were recovered from the production
 
 Migration statements are preserved in order. The one deliberate local-baseline adjustment is in `20261229152554_dashpie_single_owner_access_guard.sql`: the production owner UUID seed was removed from the committed SQL. That UUID is environment-specific account data, not schema. The migration still creates the private owner-config table and owner-check function; a local owner must be provisioned separately.
 
-The base repository also contained `20261229160000_dashpie_phase_2_owner_sync_schema.sql`, which was not present in the live migration ledger and was byte-for-byte identical to the recovered production migration `20261229151749`. Leaving it active would run the same `CREATE TABLE` statements twice and fail on a clean database. It has been removed from the active migration directory; the seven migrations listed above are the full migration ledger for this project.
+The base repository also contained four legacy migration files with versions `20261229160000`, `20261229161000`, `20261229162000`, and `20261229163000`. None appears in the live migration ledger. The first re-created the tables already defined by migration `20261229151749`; the next two repeat the security/index and owner-guard steps; the fourth drops a policy already removed by migration `20261229152614`. Their presence after the seven recovered migrations caused the local replay to fail. All four have been removed from the active migration directory. The seven migrations listed above are the complete production ledger for this project.
 
 No production rows or secrets were exported. There is intentionally no production `seed.sql`.
 
