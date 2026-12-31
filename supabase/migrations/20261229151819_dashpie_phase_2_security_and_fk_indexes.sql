@@ -10,6 +10,13 @@ create index if not exists tasks_project_owner_fk_idx
 create index if not exists notes_project_owner_fk_idx
   on public.notes(project_id, user_id) where project_id is not null;
 
--- This is an EVENT TRIGGER function (not an application RPC). Revoking direct
--- execution does not disable its registered DDL event-trigger invocation.
-revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+-- This EVENT TRIGGER helper is provisioned by the hosted Supabase platform,
+-- not by the standard local database bootstrap. Revoke direct execution when
+-- it exists, without making a clean local migration replay depend on it.
+do $migration$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke execute on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end
+$migration$;
