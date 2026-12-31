@@ -2,7 +2,7 @@ const MAX_CLIENT_ID_LENGTH = 255;
 
 export function extractBearerToken(authorization: string | null): string | null {
   if (!authorization) return null;
-  const match = /^Bearer\\s+([A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)$/i.exec(
+  const match = /^Bearer\s+([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i.exec(
     authorization,
   );
   return match?.[1] ?? null;
@@ -32,9 +32,9 @@ export function getOAuthClientId(claims: unknown): string | null {
 }
 
 export function isIsoDate(value: string): boolean {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
 
-  const timestamp = Date.parse(`${value}T00:00:00.000Z`);
+  const timestamp = Date.parse(value + "T00:00:00.000Z");
   return Number.isFinite(timestamp) &&
     new Date(timestamp).toISOString().slice(0, 10) === value;
 }
@@ -44,6 +44,6 @@ export function limitText(value: unknown, maxLength: number): string {
 
   // Preserve Markdown whitespace while removing NUL and non-printing controls.
   return value
-    .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
     .slice(0, maxLength);
 }
