@@ -32,7 +32,7 @@ The repository migration filenames must use these exact remote versions so a lat
 
 No OAuth Server or Dynamic Client Registration setting was enabled. No JWT signing key, owner binding, or workspace row was changed by this rollout.
 
-The real owner-session smoke test on the physical PWA and Android app remains pending. Confirm both apps remain signed in, can read/write normal workspace data, and can sync a new change after this production migration. Keep OAuth disabled until this check and the clean-session consent deep-link test are complete.
+**Owner-confirmed physical smoke test: PASS.** After the production migrations were applied, the owner tested both the live PWA and Android app. Both remained usable and cross-device synchronization worked in both directions. The separate clean-session OAuth consent deep-link test remains pending. Keep OAuth Server and DCR disabled until that route-level test and the remaining OAuth security gates are complete.
 
 ## Outstanding Supabase warning
 
