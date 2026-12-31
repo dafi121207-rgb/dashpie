@@ -17,6 +17,47 @@ const MAX_TASKS = 50;
 const MAX_NOTES = 20;
 const MAX_DEADLINES = 100;
 
+type ProjectRow = {
+  id: string;
+  name: string | null;
+  description: string | null;
+  status: string | null;
+  priority: string | null;
+  start_date: string | null;
+  due_date: string | null;
+  archived: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+type TaskRow = {
+  id: string;
+  project_id: string | null;
+  title: string | null;
+  description: string | null;
+  status: string | null;
+  priority: string | null;
+  due_date: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type NoteRow = {
+  id: string;
+  project_id: string | null;
+  title: string | null;
+  content_md: string | null;
+  updated_at: string;
+};
+
+type ProjectDeadlineRow = {
+  id: string;
+  name: string | null;
+  status: string | null;
+  priority: string | null;
+  due_date: string | null;
+};
+
 const textResult = (value: unknown) => ({
   content: [
     {
@@ -183,8 +224,10 @@ Deno.serve(
 
             if (error) reportReadError("list projects", error.message);
 
+            const rows = (data ?? []) as unknown as ProjectRow[];
+
             return textResult({
-              projects: (data ?? []).map((project) => ({
+              projects: rows.map((project) => ({
                 id: project.id,
                 name: limitText(project.name, 200),
                 description: limitText(project.description, 1000),
@@ -238,8 +281,10 @@ Deno.serve(
 
             if (error) reportReadError("list tasks", error.message);
 
+            const rows = (data ?? []) as unknown as TaskRow[];
+
             return textResult({
-              tasks: (data ?? []).map((task) => ({
+              tasks: rows.map((task) => ({
                 id: task.id,
                 project_id: task.project_id,
                 title: limitText(task.title, 200),
@@ -291,8 +336,10 @@ Deno.serve(
 
             if (error) reportReadError("list notes", error.message);
 
+            const rows = (data ?? []) as unknown as NoteRow[];
+
             return textResult({
-              notes: (data ?? []).map((note) => {
+              notes: rows.map((note) => {
                 const content = limitText(
                   note.content_md,
                   input.excerptCharacters,
@@ -383,8 +430,11 @@ Deno.serve(
               reportReadError("list project deadlines", projects.error.message);
             }
 
+            const taskRows = (tasks.data ?? []) as unknown as TaskRow[];
+            const projectRows = (projects.data ?? []) as unknown as ProjectDeadlineRow[];
+
             const items = [
-              ...(tasks.data ?? []).map((task) => ({
+              ...taskRows.map((task) => ({
                 type: "task" as const,
                 id: task.id,
                 project_id: task.project_id,
@@ -394,7 +444,7 @@ Deno.serve(
                 due_date: limitText(task.due_date, 40),
                 title_is_untrusted: true,
               })),
-              ...(projects.data ?? []).map((project) => ({
+              ...projectRows.map((project) => ({
                 type: "project" as const,
                 id: project.id,
                 project_id: project.id,
@@ -404,7 +454,9 @@ Deno.serve(
                 due_date: limitText(project.due_date, 40),
                 title_is_untrusted: true,
               })),
-            ].sort((left, right) => left.due_date.localeCompare(right.due_date))
+            ].sort((left, right) =>
+              (left.due_date ?? "").localeCompare(right.due_date ?? "")
+            )
               .slice(0, input.limit);
 
             return textResult({ deadlines: items });
