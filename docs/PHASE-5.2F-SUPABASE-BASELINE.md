@@ -32,7 +32,7 @@ Read-only catalog inspection on 2026-12-31 confirmed:
 - Private implementations exist for owner verification, sync push/pull, and device listing/revocation. Public RPC wrappers are invoker functions.
 - Current grants/policies were inspected separately; the OAuth `client_id` default-deny work remains in Phase 5.2H.
 
-The production project also has a Supabase `ensure_rls` event trigger backed by `public.rls_auto_enable()`. This helper/event trigger is not created by the seven application migration records; migration 2 revokes direct EXECUTE on the helper. The local Supabase stack normally supplies its own platform bootstrap objects, but a clean local reset still needs to verify this dependency. Do not delete or alter the production event trigger as part of Phase 5.2F.
+The production project also has a Supabase `ensure_rls` event trigger backed by `public.rls_auto_enable()`. This helper/event trigger is not created by the seven application migration records and is absent from the standard local database bootstrap. Migration 2 therefore wraps its EXECUTE revoke in a catalog existence check: the revoke still runs on a hosted schema where the helper exists, while a clean local replay does not depend on this platform-only object. This is a local-baseline portability adjustment; it does not create, drop, or alter the hosted event trigger.
 
 Installed production extensions observed: `pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, and `uuid-ossp`. The application migration explicitly installs `pgcrypto`; the others are Supabase environment extensions.
 
