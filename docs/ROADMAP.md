@@ -76,10 +76,12 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] 5.2C Implement the owner-authenticated OAuth consent route, display requested scopes, and handle approve/deny responses (see `docs/PHASE-5.2C-OAUTH-CONSENT.md`).
 - [x] 5.2D Deploy the PWA to the stable GitHub Pages HTTPS origin with SPA fallback; the Pages deploy workflow passed on `d75d2c3`, and the owner confirmed PWA sign-in and PWA↔Android sync.
 - [ ] 5.2D Verify the exact `/oauth/consent` deep link in a clean browser session, including preservation of `authorization_id` through sign-in. Do not treat homepage login as this route-level test.
-- [ ] 5.2E Prepare Supabase Auth Site URL and authorization-path configuration; activate OAuth Server and create a manual test client only after 5.2F, 5.2G and 5.2H pass. Keep Dynamic Client Registration OFF.
+- [ ] 5.2E Prepare Supabase Auth Site URL and authorization-path configuration; activate OAuth Server and create a manual test client only after 5.2D deep-link validation, 5.2F, 5.2G, 5.2H, 5.2I and 5.2J pass. Keep OAuth Server and Dynamic Client Registration OFF until then.
 - [x] 5.2F Recover and commit the reviewed local Supabase config/migration baseline before changing hosted Auth or database configuration (see `docs/PHASE-5.2F-SUPABASE-BASELINE.md`).
 - [x] 5.2G Harden the private owner-config table with forced RLS, no client grants/policies, and catalog regression tests (see `docs/PHASE-5.2G-OWNER-CONFIG-HARDENING.md`).
 - [x] 5.2H Deny OAuth `client_id` tokens by default in the centralized owner guard; test all workspace RLS policies and sync/device RPC boundaries while preserving direct PWA/Android sessions (see `docs/PHASE-5.2H-OAUTH-CLIENT-DEFAULT-DENY.md`).
+- [x] 5.2I Apply and verify the Phase 5.2G/5.2H security migrations in production; align repository migration timestamps with the remote ledger (see `docs/PHASE-5.2I-PRODUCTION-MIGRATION.md`).
+- [x] 5.2J Complete the owner-confirmed live PWA + Android smoke test after production hardening: both apps remained signed in, workspace changes were saved, and two-way cross-device sync succeeded.
 - [ ] 5.3 Build and deploy the authenticated remote HTTPS MCP Edge Function.
 - [ ] 5.4 Add OAuth-client-aware RLS so direct Dashpie sessions retain CRUD while approved MCP clients are read-only.
 - [ ] 5.5 Register read-only tools for workspace summary, projects, tasks, notes, and deadlines; test data minimization and prompt-injection boundaries.
