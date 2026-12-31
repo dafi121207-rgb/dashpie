@@ -140,11 +140,40 @@ begin
   insert into private.dashpie_oauth_readonly_clients (client_id, enabled)
   values ('phase-5-4-approved-client', true);
 
+  -- Populate restricted tables so the OAuth-denial assertions prove that
+  -- populated owner data is hidden, not merely absent in a fresh database.
+  insert into public.profiles (user_id, display_name)
+  values (v_user_id, 'Private owner profile');
+
+  insert into public.dashboards (id, user_id, name)
+  values ('phase54-dashboard', v_user_id, 'Private dashboard');
+
+  insert into public.widget_instances (id, user_id, dashboard_id, widget_type, title)
+  values ('phase54-widget', v_user_id, 'phase54-dashboard', 'tasks', 'Private widget');
+
+  insert into public.device_sessions (user_id, device_id, label)
+  values (v_user_id, 'phase54-owner-device', 'Private device');
+
+  insert into public.sync_mutations (
+    user_id, client_mutation_id, entity_type, entity_id, operation
+  ) values (
+    v_user_id, 'phase54-private-mutation', 'project', 'phase54-project', 'update'
+  );
+
+  insert into public.audit_events (user_id, actor, action, entity_type, entity_id)
+  values (v_user_id, 'owner', 'phase54-private-action', 'project', 'phase54-project');
+
   insert into public.projects (id, user_id, name, description)
   values ('phase54-project', v_user_id, 'Phase 5.4 project', 'Read-only fixture');
 
   insert into public.tasks (id, user_id, project_id, title, due_date)
   values ('phase54-task', v_user_id, 'phase54-project', 'Phase 5.4 task', '2027-01-15');
+
+  insert into public.projects (id, user_id, name, deleted_at)
+  values ('phase54-deleted-project', v_user_id, 'Deleted project', now());
+
+  insert into public.tasks (id, user_id, project_id, title, deleted_at)
+  values ('phase54-deleted-task', v_user_id, 'phase54-deleted-project', 'Deleted task', now());
 
   insert into public.notes (id, user_id, project_id, title, content_md)
   values ('phase54-note', v_user_id, 'phase54-project', 'Phase 5.4 note', 'Private note fixture');
@@ -244,23 +273,28 @@ begin
   select count(*) into v_count from public.notes where user_id = v_user_id;
   if v_count <> 1 then raise exception 'approved MCP client must read its active note only'; end if;
 
+  select count(*) into v_count from public.projects where id = 'phase54-deleted-project';
+  if v_count <> 0 then raise exception 'approved MCP client must not read soft-deleted projects'; end if;
+  select count(*) into v_count from public.tasks where id = 'phase54-deleted-task';
+  if v_count <> 0 then raise exception 'approved MCP client must not read soft-deleted tasks'; end if;
   select count(*) into v_count from public.notes where id = 'phase54-deleted-note';
   if v_count <> 0 then raise exception 'approved MCP client must not read soft-deleted notes'; end if;
 
-  -- No read access to profiles, dashboard configuration, device or sync internals.
+  -- These tables contain fixtures above. Zero visible rows proves default-deny
+  -- RLS, rather than an empty test database, protects sensitive content.
   select count(*) into v_count from public.profiles where user_id = v_user_id;
   if v_count <> 0 then raise exception 'MCP client must not read profiles'; end if;
-  select count(*) into v_count from public.dashboards;
+  select count(*) into v_count from public.dashboards where id = 'phase54-dashboard';
   if v_count <> 0 then raise exception 'MCP client must not read dashboards'; end if;
-  select count(*) into v_count from public.widget_instances;
+  select count(*) into v_count from public.widget_instances where id = 'phase54-widget';
   if v_count <> 0 then raise exception 'MCP client must not read widget configuration'; end if;
-  select count(*) into v_count from public.device_sessions;
+  select count(*) into v_count from public.device_sessions where device_id = 'phase54-owner-device';
   if v_count <> 0 then raise exception 'MCP client must not read device sessions'; end if;
-  select count(*) into v_count from public.sync_events;
+  select count(*) into v_count from public.sync_events where user_id = v_user_id;
   if v_count <> 0 then raise exception 'MCP client must not read sync event payloads'; end if;
-  select count(*) into v_count from public.sync_mutations;
+  select count(*) into v_count from public.sync_mutations where client_mutation_id = 'phase54-private-mutation';
   if v_count <> 0 then raise exception 'MCP client must not read sync mutation payloads'; end if;
-  select count(*) into v_count from public.audit_events;
+  select count(*) into v_count from public.audit_events where action = 'phase54-private-action';
   if v_count <> 0 then raise exception 'MCP client must not read audit events'; end if;
 
   if has_table_privilege('authenticated', 'private.dashpie_oauth_readonly_clients', 'SELECT') then
