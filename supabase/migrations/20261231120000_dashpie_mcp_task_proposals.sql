@@ -122,7 +122,8 @@ begin
   end if;
   if p_payload ? 'title' and (
     jsonb_typeof(p_payload -> 'title') is distinct from 'string'
-    or length(p_payload ->> 'title') < 1 or length(p_payload ->> 'title') > 200
+    or length(btrim(p_payload ->> 'title')) < 1
+    or length(p_payload ->> 'title') > 200
   ) then raise exception using errcode = '22023', message = 'Invalid task title'; end if;
   if p_payload ? 'description' and (
     jsonb_typeof(p_payload -> 'description') is distinct from 'string'
@@ -136,10 +137,24 @@ begin
     jsonb_typeof(p_payload -> 'priority') is distinct from 'string'
     or p_payload ->> 'priority' not in ('Low', 'Medium', 'High')
   ) then raise exception using errcode = '22023', message = 'Invalid task priority'; end if;
-  if p_payload ? 'dueDate' and (
-    jsonb_typeof(p_payload -> 'dueDate') is distinct from 'string'
-    or ((p_payload ->> 'dueDate') <> '' and (p_payload ->> 'dueDate') !~ '^\d{4}-\d{2}-\d{2}$')
-  ) then raise exception using errcode = '22023', message = 'Invalid task due date'; end if;
+  if p_payload ? 'dueDate' then
+    if jsonb_typeof(p_payload -> 'dueDate') is distinct from 'string' then
+      raise exception using errcode = '22023', message = 'Invalid task due date';
+    end if;
+
+    if (p_payload ->> 'dueDate') <> '' then
+      if (p_payload ->> 'dueDate') !~ '^\\d{4}-\\d{2}-\\d{2}$' then
+        raise exception using errcode = '22023', message = 'Invalid task due date';
+      end if;
+
+      begin
+        perform (p_payload ->> 'dueDate')::date;
+      exception
+        when invalid_datetime_format or datetime_field_overflow then
+          raise exception using errcode = '22023', message = 'Invalid task due date';
+      end;
+    end if;
+  end if;
   if p_payload ? 'projectId' then
     if jsonb_typeof(p_payload -> 'projectId') not in ('string', 'null') then
       raise exception using errcode = '22023', message = 'Invalid project association';
