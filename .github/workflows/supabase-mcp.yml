@@ -38,6 +38,10 @@ jobs:
       - name: Check formatting
         run: deno fmt --check supabase/functions/dashpie-mcp
 
+      - name: Run Edge Function guard tests
+        working-directory: supabase/functions/dashpie-mcp
+        run: deno test guards_test.ts
+
       - name: Type-check Edge Function
         working-directory: supabase/functions/dashpie-mcp
         run: deno check index.ts
