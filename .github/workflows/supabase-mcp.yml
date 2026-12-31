@@ -6,6 +6,7 @@ on:
     paths:
       - "supabase/functions/dashpie-mcp/**"
       - "supabase/config.jsonc"
+      - "scripts/mcp-preflight.mjs"
       - ".github/workflows/supabase-mcp.yml"
   push:
     branches: [main]
@@ -29,6 +30,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Check MCP preflight runner syntax
+        run: node --check scripts/mcp-preflight.mjs
 
       - name: Install Deno
         uses: denoland/setup-deno@v2
