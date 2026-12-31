@@ -50,7 +50,9 @@ Deno.serve(
         const requireOAuthClient = async (): Promise<string> => {
           const token = extractBearerToken(req.headers.get("authorization"));
           if (!token) {
-            throw new Error("Workspace tools require a Supabase OAuth access token.");
+            throw new Error(
+              "Workspace tools require a Supabase OAuth access token.",
+            );
           }
 
           // getClaims verifies the JWT signature against Supabase's signing keys.
@@ -58,7 +60,9 @@ Deno.serve(
           const { data, error } = await supabase.auth.getClaims(token);
           const clientId = error ? null : getOAuthClientId(data?.claims);
           if (!clientId) {
-            throw new Error("Workspace tools require a valid Supabase OAuth client token.");
+            throw new Error(
+              "Workspace tools require a valid Supabase OAuth client token.",
+            );
           }
 
           return clientId;
@@ -86,7 +90,8 @@ Deno.serve(
 
             return textResult({
               connected: true,
-              workspace_access: "Use the OAuth-gated read-only workspace tools.",
+              workspace_access:
+                "Use the OAuth-gated read-only workspace tools.",
             });
           },
         );
@@ -120,9 +125,18 @@ Deno.serve(
                 .is("deleted_at", null),
             ]);
 
-            if (projects.error) reportReadError("workspace summary/projects", projects.error.message);
-            if (tasks.error) reportReadError("workspace summary/tasks", tasks.error.message);
-            if (notes.error) reportReadError("workspace summary/notes", notes.error.message);
+            if (projects.error) {
+              reportReadError(
+                "workspace summary/projects",
+                projects.error.message,
+              );
+            }
+            if (tasks.error) {
+              reportReadError("workspace summary/tasks", tasks.error.message);
+            }
+            if (notes.error) {
+              reportReadError("workspace summary/notes", notes.error.message);
+            }
 
             return textResult({
               counts: {
@@ -213,7 +227,9 @@ Deno.serve(
               )
               .is("deleted_at", null);
 
-            if (input.projectId) query = query.eq("project_id", input.projectId);
+            if (input.projectId) {
+              query = query.eq("project_id", input.projectId);
+            }
             if (input.status) query = query.eq("status", input.status);
 
             const { data, error } = await query
@@ -248,7 +264,9 @@ Deno.serve(
             inputSchema: z.object({
               projectId: z.string().trim().min(1).max(128).optional(),
               limit: z.number().int().min(1).max(MAX_NOTES).default(10),
-              excerptCharacters: z.number().int().min(200).max(4000).default(1500),
+              excerptCharacters: z.number().int().min(200).max(4000).default(
+                1500,
+              ),
             }),
             annotations: {
               readOnlyHint: true,
@@ -273,7 +291,10 @@ Deno.serve(
 
             return textResult({
               notes: (data ?? []).map((note) => {
-                const content = limitText(note.content_md, input.excerptCharacters);
+                const content = limitText(
+                  note.content_md,
+                  input.excerptCharacters,
+                );
                 const originalLength = typeof note.content_md === "string"
                   ? note.content_md.length
                   : 0;
@@ -319,7 +340,9 @@ Deno.serve(
               (input.toDate && !isIsoDate(input.toDate)) ||
               (input.fromDate && input.toDate && input.fromDate > input.toDate)
             ) {
-              throw new Error("Date filters must be valid YYYY-MM-DD dates in ascending order.");
+              throw new Error(
+                "Date filters must be valid YYYY-MM-DD dates in ascending order.",
+              );
             }
 
             let taskQuery = supabase.from("tasks")
@@ -343,12 +366,20 @@ Deno.serve(
             }
 
             const [tasks, projects] = await Promise.all([
-              taskQuery.order("due_date", { ascending: true }).limit(input.limit),
-              projectQuery.order("due_date", { ascending: true }).limit(input.limit),
+              taskQuery.order("due_date", { ascending: true }).limit(
+                input.limit,
+              ),
+              projectQuery.order("due_date", { ascending: true }).limit(
+                input.limit,
+              ),
             ]);
 
-            if (tasks.error) reportReadError("list task deadlines", tasks.error.message);
-            if (projects.error) reportReadError("list project deadlines", projects.error.message);
+            if (tasks.error) {
+              reportReadError("list task deadlines", tasks.error.message);
+            }
+            if (projects.error) {
+              reportReadError("list project deadlines", projects.error.message);
+            }
 
             const items = [
               ...(tasks.data ?? []).map((task) => ({
