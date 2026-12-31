@@ -39,14 +39,11 @@ jobs:
       - name: Show CLI version
         run: supabase --version
 
-      - name: Start isolated local Supabase stack
-        run: supabase start
+      - name: Start fresh local Postgres and apply migrations
+        run: supabase db start
 
       - name: Verify local migration history
         run: supabase migration list --local
-
-      - name: Rebuild local database from migrations
-        run: supabase db reset --no-seed
 
       - name: Stop local Supabase stack
         if: always()
