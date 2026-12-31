@@ -35,6 +35,9 @@ jobs:
       - name: Check MCP preflight runner syntax
         run: node --check scripts/mcp-preflight.mjs
 
+      - name: Verify production anonymous MCP boundary
+        run: node scripts/mcp-preflight.mjs
+
       - name: Install Deno
         uses: denoland/setup-deno@v2
         with:
