@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashpie — redirecting</title>
+    <script>
+      (function () {
+        var base = '/dashpie/';
+        var path = window.location.pathname;
+        var route = path.indexOf(base) === 0 ? path.slice(base.length) : '';
+        var target = '/' + route + window.location.search + window.location.hash;
+        window.location.replace(base + '?__gh_pages_path=' + encodeURIComponent(target));
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Opening Dashpie…</p>
+  </body>
+</html>

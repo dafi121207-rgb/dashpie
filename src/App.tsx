@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthGate } from './components/AuthGate';
+import { OAuthConsentPage } from './components/OAuthConsentPage';
 import { AppShell } from './components/AppShell';
 import { BackupModal } from './components/BackupModal';
 import { DashboardView } from './components/DashboardView';
@@ -520,5 +521,9 @@ function WorkspaceApp() {
 
 
 export default function App() {
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (pathname.endsWith('/oauth/consent')) {
+    return <AuthGate><OAuthConsentPage /></AuthGate>;
+  }
   return <AuthGate><WorkspaceApp /></AuthGate>;
 }

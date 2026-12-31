@@ -72,17 +72,19 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 ## Phase 5 — External MCP connectors (Claude + ChatGPT)
 - [x] 5.1 Define the remote MCP architecture, OAuth 2.1 model, owner binding, and read-only-first rollout.
 - [x] 5.2A Audit the live Supabase project, RLS policies, grants, RPC trust boundaries, Edge Functions, and repository configuration (see `docs/PHASE-5.2-SUPABASE-AUTH-AUDIT.md`).
-- [ ] 5.2B Verify OAuth Server enablement, authorization/consent path, dynamic registration setting, and active JWT signing algorithm in the Supabase Dashboard.
-- [ ] 5.2C Recover and commit the reviewed local Supabase config/migration baseline before changing hosted Auth or database configuration.
-- [ ] 5.2D Review and test the private owner-config RLS remediation without disrupting existing owner RPCs.
+- [x] 5.2B Verify the active asymmetric JWT signing key in Supabase Dashboard (ECC P-256 / ES256); confirm OAuth Server is still OFF and legacy HS256 is retained only as a previously used key.
+- [x] 5.2C Implement the owner-authenticated OAuth consent route, display requested scopes, and handle approve/deny responses (see `docs/PHASE-5.2C-OAUTH-CONSENT.md`).
+- [ ] 5.2D Deploy the consent route to a stable public HTTPS origin with SPA deep-link fallback; verify the exact URL before changing Supabase Auth settings.
+- [ ] 5.2E Configure the Supabase Site URL and authorization path; test a manually registered OAuth client with Dynamic Client Registration still OFF.
+- [ ] 5.2F Recover and commit the reviewed local Supabase config/migration baseline before changing hosted Auth or database configuration.
+- [ ] 5.2G Review and test the private owner-config RLS remediation without disrupting existing owner RPCs.
 - [ ] 5.3 Build and deploy the authenticated remote HTTPS MCP Edge Function.
 - [ ] 5.4 Add OAuth-client-aware RLS so direct Dashpie sessions retain CRUD while approved MCP clients are read-only.
 - [ ] 5.5 Register read-only tools for workspace summary, projects, tasks, notes, and deadlines; test data minimization and prompt-injection boundaries.
 - [ ] 5.6 Test the endpoint with MCP Inspector and a supported Claude/ChatGPT client, then document setup and revocation.
 - [ ] 5.7 Add narrowly scoped write tools with explicit confirmation and audit logging only after read-only security tests pass.
 
-**Gate:** each approved MCP client authenticates as the owner but has only its explicitly granted permissions; the Dashpie Android/Windows/PWA clients retain their existing functionality.
-
+**Gate:** each approved MCP client authenticates as the owner but has only its explicitly granted permissions; the Dashpie Android/Windows/PWA clients retain their existing functionality. OAuth Server and Dynamic Client Registration stay disabled until the consent origin and approval/denial flow are verified.
 ## Phase 6 — Repeatable GitHub releases
 - [ ] Add CI for typecheck, tests and PWA build.
 - [ ] Add tag-driven Windows and Android build workflow.
