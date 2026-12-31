@@ -40,6 +40,16 @@ const sessionPersistence = createSessionPersistence({
   legacyKey: SESSION_KEY,
 });
 
+export interface OAuthGrant {
+  id: string;
+  client_id: string;
+  scopes: string[];
+  created_at: string;
+  updated_at?: string;
+  client?: { name?: string; uri?: string; logo_uri?: string };
+  client_name?: string;
+}
+
 export interface DashpieUser {
   id: string;
   email: string | undefined;
@@ -140,6 +150,32 @@ function toSession(payload: AuthResponse): DashpieSession {
 export const dashpieAuth = {
   isConfigured(): boolean {
     return Boolean(SUPABASE_URL && SUPABASE_KEY);
+  },
+
+  async listOAuthGrants(): Promise<OAuthGrant[]> {
+    const session = await this.restoreSession();
+    if (!session) throw new Error('Sesi Dashpie tidak ditemukan. Silakan masuk kembali.');
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/user/oauth/grants`, {
+      method: 'GET',
+      headers: { apikey: SUPABASE_KEY!, Authorization: `Bearer ${session.access_token}` },
+    });
+    const payload = await response.json().catch(() => ({})) as { grants?: OAuthGrant[]; message?: string; msg?: string };
+    if (!response.ok) throw new AuthRequestError(payload.msg ?? payload.message ?? `Gagal memuat OAuth grants (${response.status}).`, response.status);
+    return Array.isArray(payload.grants) ? payload.grants : [];
+  },
+
+  async revokeOAuthGrant(clientId: string): Promise<void> {
+    if (!/^[A-Za-z0-9_-]{1,200}$/.test(clientId)) throw new Error('OAuth client ID tidak valid.');
+    const session = await this.restoreSession();
+    if (!session) throw new Error('Sesi Dashpie tidak ditemukan. Silakan masuk kembali.');
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/user/oauth/grants?client_id=${encodeURIComponent(clientId)}`, {
+      method: 'DELETE',
+      headers: { apikey: SUPABASE_KEY!, Authorization: `Bearer ${session.access_token}` },
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({})) as { message?: string; msg?: string };
+      throw new AuthRequestError(payload.msg ?? payload.message ?? `Gagal mencabut OAuth grant (${response.status}).`, response.status);
+    }
   },
 
   async getOAuthAuthorizationDetails(authorizationId: string): Promise<OAuthAuthorizationResponse> {
