@@ -94,6 +94,10 @@ begin
     raise exception 'OAuth client allowlist must not have client-facing RLS policies';
   end if;
 
+  if exists (select 1 from private.dashpie_oauth_readonly_clients) then
+    raise exception 'OAuth client allowlist must start empty by default';
+  end if;
+
   if has_table_privilege('authenticated', 'private.dashpie_oauth_readonly_clients', 'SELECT')
      or has_table_privilege('authenticated', 'private.dashpie_oauth_readonly_clients', 'INSERT')
      or has_table_privilege('authenticated', 'private.dashpie_oauth_readonly_clients', 'UPDATE')
@@ -138,7 +142,9 @@ begin
   values (true, v_user_id);
 
   insert into private.dashpie_oauth_readonly_clients (client_id, enabled)
-  values ('phase-5-4-approved-client', true);
+  values
+    ('phase-5-4-approved-client', true),
+    ('phase-5-4-disabled-client', false);
 
   -- Populate restricted tables so the OAuth-denial assertions prove that
   -- populated owner data is hidden, not merely absent in a fresh database.
@@ -400,8 +406,26 @@ begin
   if v_count <> 0 then raise exception 'unapproved OAuth client unexpectedly read tasks'; end if;
   select count(*) into v_count from public.notes where user_id = v_user_id;
   if v_count <> 0 then raise exception 'unapproved OAuth client unexpectedly read notes'; end if;
+
+  -- A known but disabled client ID is also denied.
+  perform set_config(
+    'request.jwt.claims',
+    '{"sub":"b32a45f6-1a27-4c67-9fd8-d9a83b054f7a","role":"authenticated","client_id":"phase-5-4-disabled-client"}',
+    true
+  );
+
+  if private.is_dashpie_readonly_oauth_client() is distinct from false then
+    raise exception 'disabled OAuth client must fail the read-only guard';
+  end if;
+
+  select count(*) into v_count from public.projects where user_id = v_user_id;
+  if v_count <> 0 then raise exception 'disabled OAuth client unexpectedly read projects'; end if;
+  select count(*) into v_count from public.tasks where user_id = v_user_id;
+  if v_count <> 0 then raise exception 'disabled OAuth client unexpectedly read tasks'; end if;
+  select count(*) into v_count from public.notes where user_id = v_user_id;
+  if v_count <> 0 then raise exception 'disabled OAuth client unexpectedly read notes'; end if;
 end;
-$$;
+$;
 
 reset role;
 rollback;
