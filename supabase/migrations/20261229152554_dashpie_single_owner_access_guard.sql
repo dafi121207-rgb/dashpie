@@ -1,3 +1,6 @@
+-- Recovered from Supabase production migration history (20261229152554).
+-- Review notes and local-only owner provisioning: docs/PHASE-5.2F-SUPABASE-BASELINE.md.
+
 -- Lock Dashpie cloud data to the one manually provisioned owner account.
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
@@ -9,9 +12,10 @@ create table if not exists private.dashpie_owner_config (
 );
 revoke all on private.dashpie_owner_config from public, anon, authenticated;
 
-insert into private.dashpie_owner_config (singleton, owner_user_id)
-values (true, 'f761c075-3d05-42fb-a9dd-1f5cd5fdf043'::uuid)
-on conflict (singleton) do update set owner_user_id = excluded.owner_user_id;
+-- Local owner binding is intentionally not seeded in this migration.
+-- Provision a local Supabase Auth user and bind its local UUID manually;
+-- see docs/PHASE-5.2F-SUPABASE-BASELINE.md.
+
 
 create or replace function private.is_dashpie_owner()
 returns boolean

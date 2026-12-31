@@ -1,3 +1,6 @@
+-- Recovered from Supabase production migration history (20261229155349).
+-- Review notes and local-only owner provisioning: docs/PHASE-5.2F-SUPABASE-BASELINE.md.
+
 -- Device sessions are managed only by trusted owner-scoped RPCs.
 drop policy if exists "single owner manages own device sessions" on public.device_sessions;
 drop policy if exists "single owner reads own devices" on public.device_sessions;

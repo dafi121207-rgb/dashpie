@@ -1,1 +1,0 @@
-drop policy if exists "owner inserts own audit events" on public.audit_events;

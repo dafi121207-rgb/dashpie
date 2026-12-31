@@ -1,3 +1,6 @@
+-- Recovered from Supabase production migration history (20261229154912).
+-- Review notes and local-only owner provisioning: docs/PHASE-5.2F-SUPABASE-BASELINE.md.
+
 -- Dashpie Phase 2.1: authenticated server-side sync RPCs.
 -- Writes to the mutation ledger and revision feed are intentionally RPC-only.
 -- All RPCs are owner-scoped, use a fixed search_path, and run as the migration owner.

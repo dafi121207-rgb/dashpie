@@ -1,3 +1,6 @@
+-- Recovered from Supabase production migration history (20261229151749).
+-- Review notes and local-only owner provisioning: docs/PHASE-5.2F-SUPABASE-BASELINE.md.
+
 -- Dashpie Phase 2: owner-scoped cloud schema and server revision feed
 create extension if not exists pgcrypto with schema extensions;
 

@@ -1,3 +1,6 @@
+-- Recovered from Supabase production migration history (20261229155058).
+-- Review notes and local-only owner provisioning: docs/PHASE-5.2F-SUPABASE-BASELINE.md.
+
 -- Keep the exposed REST RPCs invoker-only. Their implementations live in
 -- the non-exposed private schema and perform the owner check internally.
 alter function public.dashpie_push_mutations(text, jsonb) set schema private;
