@@ -82,6 +82,25 @@ Deno.serve(
       withSupabase({ auth: "user" }),
     ],
     async (req, { supabase }) => {
+      type TaskProposalArgs = {
+        p_operation: "task.create" | "task.update";
+        p_entity_id: string | null;
+        p_base_version: number;
+        p_payload: object;
+        p_request_key: string;
+      };
+      const createTaskProposal = (
+        functionName: "dashpie_create_task_proposal",
+        args: TaskProposalArgs,
+      ) =>
+        (supabase.rpc as unknown as (
+          functionName: "dashpie_create_task_proposal",
+          args: TaskProposalArgs,
+        ) => Promise<{
+          data: unknown;
+          error: { code: string } | null;
+        }>)(functionName, args);
+
       const handler = createMcpHandler(() => {
         const server = new McpServer({
           name: "dashpie",
@@ -523,7 +542,7 @@ Deno.serve(
           async (input) => {
             await requireOAuthClient();
             const { requestKey, ...payload } = input;
-            const { data, error } = await supabase.rpc(
+            const { data, error } = await createTaskProposal(
               "dashpie_create_task_proposal",
               {
                 p_operation: "task.create",
@@ -562,7 +581,7 @@ Deno.serve(
           async (input) => {
             await requireOAuthClient();
             const { taskId, baseVersion, requestKey, ...payload } = input;
-            const { data, error } = await supabase.rpc(
+            const { data, error } = await createTaskProposal(
               "dashpie_create_task_proposal",
               {
                 p_operation: "task.update",
