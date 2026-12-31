@@ -121,23 +121,23 @@ begin
     end if;
   end if;
   if p_payload ? 'title' and (
-    jsonb_typeof(p_payload -> 'title') <> 'string'
+    jsonb_typeof(p_payload -> 'title') is distinct from 'string'
     or length(p_payload ->> 'title') < 1 or length(p_payload ->> 'title') > 200
   ) then raise exception using errcode = '22023', message = 'Invalid task title'; end if;
   if p_payload ? 'description' and (
-    jsonb_typeof(p_payload -> 'description') <> 'string'
+    jsonb_typeof(p_payload -> 'description') is distinct from 'string'
     or length(p_payload ->> 'description') > 4000
   ) then raise exception using errcode = '22023', message = 'Invalid task description'; end if;
   if p_payload ? 'status' and (
-    jsonb_typeof(p_payload -> 'status') <> 'string'
+    jsonb_typeof(p_payload -> 'status') is distinct from 'string'
     or p_payload ->> 'status' not in ('Todo', 'Doing', 'Done')
   ) then raise exception using errcode = '22023', message = 'Invalid task status'; end if;
   if p_payload ? 'priority' and (
-    jsonb_typeof(p_payload -> 'priority') <> 'string'
+    jsonb_typeof(p_payload -> 'priority') is distinct from 'string'
     or p_payload ->> 'priority' not in ('Low', 'Medium', 'High')
   ) then raise exception using errcode = '22023', message = 'Invalid task priority'; end if;
   if p_payload ? 'dueDate' and (
-    jsonb_typeof(p_payload -> 'dueDate') <> 'string'
+    jsonb_typeof(p_payload -> 'dueDate') is distinct from 'string'
     or ((p_payload ->> 'dueDate') <> '' and (p_payload ->> 'dueDate') !~ '^\d{4}-\d{2}-\d{2}$')
   ) then raise exception using errcode = '22023', message = 'Invalid task due date'; end if;
   if p_payload ? 'projectId' then
