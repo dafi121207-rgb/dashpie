@@ -38,4 +38,4 @@ The Android Gradle configuration accepts `dashpieVersionName` and `dashpieVersio
 
 ## Current status
 
-The tag-triggered workflow and version metadata support are implemented in a pull request. No release tag has been pushed and no public release has been created by this change.
+The tag-triggered workflow and version metadata support are merged into `main` by PR #44 (merge commit `a6f2ef485dae57e56abf765b1e150559049cb177`). The PR-head CI, Windows Desktop Build, and Android Build all passed. The post-merge `main` CI, Windows Desktop Build, Android Build, and GitHub Pages workflows also completed successfully (Actions runs `53115539775`, `53115539823`, `53115539770`, and `53115539873`). These checks validate the normal main-branch builds; they do not exercise the tag-triggered release workflow. No version tag has been pushed and no public release has been created.
