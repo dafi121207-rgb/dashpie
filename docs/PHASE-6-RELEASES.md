@@ -51,3 +51,5 @@ These normal main-branch checks do not exercise the tag-triggered release workfl
 
 
 PR #50 (merge commit `eecf415acfa7811bae53eee556b6e9dbcd798132`) and PR #51 (merge commit `5eef9f9fa3ea0659507a76ca536dab9c823252f4`) completed the subsequent documentation reconciliations. PR #51's post-merge main-branch workflows all completed successfully on 2027-01-01: CI verify run `53126036652`, GitHub Pages build/deploy run `53126036664`, Android Build run `53126036673`, and Windows Desktop Build run `53126036675`. These results confirm the ordinary main-branch build/deployment pipeline remains green; they do not satisfy the separate tagged-release or physical Windows acceptance gates above.
+
+PR #54's post-merge main-branch workflows also completed successfully on 2027-01-01: CI run `53129463000`, GitHub Pages run `53129463038`, Android Build run `53129463108`, and Windows Desktop Build run `53129463112`. This is a successful main-branch regression check, not a tagged release; the exact-version approval, tagged workflow, published asset checksum verification, and physical Windows acceptance gates remain unchanged.
