@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Monitor,
   ShieldCheck,
+  ClipboardCheck,
 } from 'lucide-react';
 import type { SyncStatus, ViewRoute } from '../domain/types';
 import { DashpieLogo } from './Icons';
@@ -47,6 +48,7 @@ export function AppShell({
   isDesktop,
   onOpenDesktopSettings,
   onOpenOAuthGrants,
+  onOpenTaskProposals,
   children,
 }: {
   route: ViewRoute;
@@ -61,6 +63,7 @@ export function AppShell({
   isDesktop: boolean;
   onOpenDesktopSettings: () => void;
   onOpenOAuthGrants: () => void;
+  onOpenTaskProposals: () => void;
   children: ReactNode;
 }) {
   const SyncIcon =
@@ -165,6 +168,15 @@ export function AppShell({
           >
             <ShieldCheck size={18} aria-hidden="true" />
           </button>
+          <button
+            type="button"
+            className="icon-btn mobile-only-action"
+            onClick={onOpenTaskProposals}
+            aria-label="MCP task proposals"
+            title="MCP task proposals"
+          >
+            <ClipboardCheck size={18} aria-hidden="true" />
+          </button>
         </div>
       </header>
 
@@ -198,6 +210,15 @@ export function AppShell({
               title="Authorized applications"
             >
               <ShieldCheck size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onOpenTaskProposals}
+              aria-label="MCP task proposals"
+              title="MCP task proposals"
+            >
+              <ClipboardCheck size={18} aria-hidden="true" />
             </button>
             <button
               type="button"
