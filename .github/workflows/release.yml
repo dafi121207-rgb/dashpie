@@ -163,7 +163,7 @@ jobs:
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$apksigner"
           "$apksigner" verify --verbose --print-certs "$source_apk"
-          apk="Dashpie-$RELEASE_TAG-android-arm64.apk"
+          apk="Dashpie-$RELEASE_TAG-android.apk"
           cp "$source_apk" "$apk"
           sha256sum "$apk" | tee "$apk.sha256"
 
@@ -172,8 +172,8 @@ jobs:
         with:
           name: android-release
           path: |
-            Dashpie-${{ github.ref_name }}-android-arm64.apk
-            Dashpie-${{ github.ref_name }}-android-arm64.apk.sha256
+            Dashpie-${{ github.ref_name }}-android.apk
+            Dashpie-${{ github.ref_name }}-android.apk.sha256
           if-no-files-found: error
           retention-days: 3
 
