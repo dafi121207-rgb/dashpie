@@ -2416,6 +2416,50 @@ button {
 }
 
 
+/* ---- Phase 5.9C MCP task proposal review ---- */
+.task-proposals-modal { width:min(760px,calc(100vw - 28px)); }
+.proposal-header-actions { display:flex; align-items:center; gap:6px; }
+.proposal-section { display:flex; flex-direction:column; gap:12px; margin-top:18px; }
+.proposal-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.proposal-section-heading h3 { margin:0; font-family:var(--font-display); font-size:22px; }
+.proposal-list { display:flex; flex-direction:column; gap:12px; }
+.proposal-card {
+  display:flex; flex-direction:column; gap:12px; min-width:0;
+  padding:16px; border:1px solid var(--border-subtle); border-radius:var(--radius-panel);
+  background:var(--surface-2);
+}
+.proposal-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.proposal-card-top h4 { margin:4px 0 0; font-size:16px; overflow-wrap:anywhere; }
+.proposal-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0; }
+.proposal-fields > div {
+  min-width:0; padding:9px 10px; border:1px solid var(--border-subtle);
+  border-radius:10px; background:var(--surface-1);
+}
+.proposal-fields dt { color:var(--text-muted); font:11px var(--font-mono); margin-bottom:3px; }
+.proposal-fields dd { margin:0; overflow-wrap:anywhere; white-space:pre-wrap; font-size:13px; }
+.proposal-expiry { display:flex; align-items:center; gap:6px; color:var(--text-secondary); font-size:12px; }
+.proposal-actions,.proposal-confirm { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.proposal-confirm { padding:11px; border:1px solid rgba(232,162,59,.35); border-radius:12px; background:rgba(232,162,59,.06); }
+.proposal-confirm > span { display:flex; align-items:center; gap:6px; flex:1 1 100%; }
+.proposal-confirm .btn-danger { background:var(--danger); border-color:var(--danger); color:#17100f; }
+.proposal-confirm .btn-danger:hover { filter:brightness(1.08); }
+.proposal-history { display:flex; flex-direction:column; border:1px solid var(--border-subtle); border-radius:var(--radius-panel); overflow:hidden; }
+.proposal-history-row {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:12px 14px; background:var(--surface-2);
+}
+.proposal-history-row + .proposal-history-row { border-top:1px solid var(--border-subtle); }
+.proposal-history-row > div { display:flex; flex-direction:column; min-width:0; gap:2px; }
+.proposal-history-row .muted-text { overflow-wrap:anywhere; }
+@media (max-width:640px) {
+  .task-proposals-modal { width:calc(100vw - 20px); padding:16px; }
+  .proposal-fields { grid-template-columns:minmax(0,1fr); }
+  .proposal-card { padding:12px; }
+  .proposal-actions > button,.proposal-confirm > button { flex:1 1 130px; }
+  .proposal-history-row { align-items:flex-start; }
+}
+
+
 /* ---- Phase 2.7 sync observability ---- */
 .sync-modal { max-height:90dvh; }
 .sync-summary-copy { min-width:0; }

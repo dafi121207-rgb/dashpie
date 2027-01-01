@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthGate } from './components/AuthGate';
 import { OAuthConsentPage } from './components/OAuthConsentPage';
 import { OAuthGrantsModal } from './components/OAuthGrantsModal';
+import { TaskProposalsModal } from './components/TaskProposalsModal';
 import { AppShell } from './components/AppShell';
 import { BackupModal } from './components/BackupModal';
 import { DashboardView } from './components/DashboardView';
@@ -31,6 +32,7 @@ import type {
 } from './domain/types';
 import { deriveSyncStatus } from './services/syncAdapter';
 import { dashpieAuth } from './services/supabaseAuth';
+import { decideTaskProposal, listTaskProposals } from './services/taskProposals';
 import { syncAdapter, syncConflictService, workspaceService } from './services/workspaceService';
 import { isDesktopReminderEnabled, isDesktopShell, listenForDesktopQuickSearch, sendDesktopNotification } from './platform/desktop';
 import { getAndroidBackAction, listenForAndroidAppResume, listenForAndroidBackButton, minimizeAndroidApp } from './platform/android';
@@ -55,6 +57,7 @@ function WorkspaceApp() {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [desktopSettingsOpen, setDesktopSettingsOpen] = useState(false);
   const [oauthGrantsOpen, setOAuthGrantsOpen] = useState(false);
+  const [taskProposalsOpen, setTaskProposalsOpen] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -138,13 +141,14 @@ function WorkspaceApp() {
     void listenForAndroidBackButton(() => {
       const action = getAndroidBackAction({
         searchOpen, backupOpen, trashOpen, syncOpen, conflictOpen,
-        devicesOpen, libraryOpen, desktopSettingsOpen, selectedNoteId, route,
+        devicesOpen, taskProposalsOpen, libraryOpen, desktopSettingsOpen, selectedNoteId, route,
       });
 
       switch (action) {
         case 'close-search': setSearchOpen(false); break;
         case 'close-conflict': setConflictOpen(false); break;
         case 'close-devices': setDevicesOpen(false); break;
+        case 'close-task-proposals': setTaskProposalsOpen(false); break;
         case 'close-library': setLibraryOpen(false); break;
         case 'close-trash': setTrashOpen(false); break;
         case 'close-sync': setSyncOpen(false); break;
@@ -164,7 +168,7 @@ function WorkspaceApp() {
     };
   }, [
     searchOpen, backupOpen, trashOpen, syncOpen, conflictOpen,
-    devicesOpen, libraryOpen, desktopSettingsOpen, selectedNoteId, route,
+    devicesOpen, taskProposalsOpen, libraryOpen, desktopSettingsOpen, selectedNoteId, route,
   ]);
 
   useEffect(() => {
@@ -231,6 +235,7 @@ function WorkspaceApp() {
         setLibraryOpen(false);
         setDesktopSettingsOpen(false);
         setOAuthGrantsOpen(false);
+        setTaskProposalsOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -258,6 +263,8 @@ function WorkspaceApp() {
   const loadDevices = useCallback(() => syncAdapter.listDevices(), []);
   const loadOAuthGrants = useCallback(() => dashpieAuth.listOAuthGrants(), []);
   const revokeOAuthGrant = useCallback((clientId: string) => dashpieAuth.revokeOAuthGrant(clientId), []);
+  const loadTaskProposals = useCallback(() => listTaskProposals(), []);
+  const decideProposal = useCallback((id: string, decision: 'approve' | 'reject', deviceId: string) => decideTaskProposal(id, decision, deviceId), []);
   const handleRevokeDevice = useCallback(async (deviceId: string) => {
     await syncAdapter.revokeDevice(deviceId);
     await refresh();
@@ -298,6 +305,7 @@ function WorkspaceApp() {
       isDesktop={isDesktopShell()}
       onOpenDesktopSettings={() => setDesktopSettingsOpen(true)}
       onOpenOAuthGrants={() => setOAuthGrantsOpen(true)}
+      onOpenTaskProposals={() => setTaskProposalsOpen(true)}
     >
       {error && <ErrorBanner message={error} onRetry={() => void refresh()} />}
 
@@ -519,6 +527,13 @@ function WorkspaceApp() {
             onClose={() => setOAuthGrantsOpen(false)}
             onLoad={loadOAuthGrants}
             onRevoke={revokeOAuthGrant}
+          />
+          <TaskProposalsModal
+            deviceId={snapshot.syncState.deviceId}
+            open={taskProposalsOpen}
+            onClose={() => setTaskProposalsOpen(false)}
+            onLoad={loadTaskProposals}
+            onDecide={decideProposal}
           />
           {isDesktopShell() && (
             <DesktopSettingsModal

@@ -9,6 +9,7 @@ export interface AndroidBackState {
   syncOpen: boolean;
   conflictOpen: boolean;
   devicesOpen: boolean;
+  taskProposalsOpen: boolean;
   libraryOpen: boolean;
   desktopSettingsOpen: boolean;
   selectedNoteId: string | null;
@@ -16,7 +17,7 @@ export interface AndroidBackState {
 }
 
 export type AndroidBackAction =
-  | 'close-search' | 'close-conflict' | 'close-devices' | 'close-library'
+  | 'close-search' | 'close-conflict' | 'close-devices' | 'close-task-proposals' | 'close-library'
   | 'close-trash' | 'close-sync' | 'close-backup' | 'close-desktop-settings'
   | 'clear-selected-note' | 'go-dashboard' | 'minimize';
 
@@ -24,6 +25,7 @@ export function getAndroidBackAction(state: AndroidBackState): AndroidBackAction
   if (state.searchOpen) return 'close-search';
   if (state.conflictOpen) return 'close-conflict';
   if (state.devicesOpen) return 'close-devices';
+  if (state.taskProposalsOpen) return 'close-task-proposals';
   if (state.libraryOpen) return 'close-library';
   if (state.trashOpen) return 'close-trash';
   if (state.syncOpen) return 'close-sync';
