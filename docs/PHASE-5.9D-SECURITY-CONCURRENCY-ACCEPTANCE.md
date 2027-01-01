@@ -1,6 +1,6 @@
 # Phase 5.9D — Security and concurrency acceptance
 
-**Status:** acceptance tests added; pending CI execution. No production migration or deployment.
+**Status:** acceptance checks passed on PR #41 (CI, Supabase Database Baseline, Android Build, and Windows Desktop Build). Tests ran against a fresh local CI database only; no production migration or deployment.
 
 ## Scope
 
@@ -20,4 +20,4 @@
 
 ## Safety boundary
 
-All fixtures are disposable local-CI data and are cleaned up after the concurrency test. No hosted database is referenced by the workflow. The write-client grant remains empty/disabled. PR #40 is the prerequisite review gate; this branch is stacked on the Phase 5.9C branch and must not be merged independently of it.
+All fixtures are disposable local-CI data and are cleaned up after the concurrency test. No hosted database is referenced by the workflow. The write-client grant remains empty/disabled. PR #40 (Phase 5.9C) has been squash-merged into `main`; this PR is rebased directly onto `main`. Phase 5.9D merge and any production rollout remain separate approval gates.
