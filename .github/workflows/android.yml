@@ -2,7 +2,7 @@ name: Android Build
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "phase-5.9c/**"]
   push:
     branches: [main]
   workflow_dispatch:
