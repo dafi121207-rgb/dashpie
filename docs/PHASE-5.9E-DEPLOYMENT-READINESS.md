@@ -193,3 +193,12 @@ A further read-only audit was performed after PR #53 was merged. No production d
 ### Follow-up disposition
 
 The read-only backend remains intentionally unactivated for task proposals. The next safe work is repository/CI and documentation validation. Do not apply the missing migrations, deploy a new Edge Function, alter OAuth/DCR, enable a grant, or perform a positive production write without the separate approvals described above.
+
+
+## 11. Owner-confirmed Windows and cross-device acceptance — 2027-01-01
+
+The owner confirmed the remaining physical Windows application acceptance items are complete: tray behavior, successful Windows test notification, offline operation and reconnect, autostart behavior, and Supabase synchronization. The owner also confirmed that changes synchronized between the Windows desktop app and the Android app, including recovery to the synced state after reconnect. These checks close the physical Windows application acceptance item in Phase 3; they do not establish a tagged-release artifact checksum or signed-installer acceptance.
+
+PR #57 (`a7f6166a3912ad3eda51a0f4ed305301a86cd36d`) was merged after its CI, Android Build, and Windows Desktop Build checks all succeeded. It improves dropdown/mobile presentation and makes the missing MCP proposal backend state explicit in the UI. It does not add hosted proposal RPCs or change production Supabase state.
+
+The remaining Phase 5.9E work is the production-readiness gate described above: fresh full-scope backup/recovery inventory, direct control-plane verification, exact migration replay/catalog review, and separately authorized hosted migration/Edge Function rollout. No production action is implied by this acceptance record.
