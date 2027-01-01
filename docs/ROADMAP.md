@@ -106,7 +106,7 @@ Phase 5.8/5.9 release gate: preserve the existing OAuth Server configuration, ke
 - [x] Automate GitHub Release notes, platform asset upload, and SHA-256 checksums.
 - [ ] Push an intentionally approved version tag and verify both platform jobs plus the published release assets.
 - [ ] Download the release EXE/APK and verify `SHA256SUMS.txt`; Android/PWA application validation is owner-confirmed complete, while the tagged release APK artifact still needs checksum/download verification and the Windows installer needs physical-device acceptance.
-- [ ] Add/verify end-user installation instructions. Windows installer remains unsigned until Authenticode signing is configured.
+- [x] Add end-user installation instructions for Windows EXE, Android APK, and browser-installed PWA, including checksum, unsigned-installer, data-backup, and troubleshooting guidance (see `docs/INSTALLATION.md`). Windows installer remains unsigned until Authenticode signing is configured.
 
 **Gate:** one approved version tag produces verified downloadable Windows and Android installers, with checksums and accurate signing disclosures. See `docs/PHASE-6-RELEASES.md`.
 

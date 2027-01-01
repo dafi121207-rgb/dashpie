@@ -7,8 +7,8 @@ Dashpie combines dashboards/widgets, projects, tasks, Markdown notes, deadlines,
 ## Current status
 
 - **Web:** offline-first PWA deployed with Supabase owner authentication, cloud push/pull, conflict resolution, device management and sync activity UI.
-- **Windows:** Tauri 2 desktop shell is being built. See [Phase 3 Desktop](docs/PHASE-3-DESKTOP.md).
-- **Android:** Capacitor 8 integration and a native Android build pipeline are being added in Phase 4. The signed production APK and physical-device acceptance remain pending.
+- **Windows:** Tauri 2 desktop installer build and CI smoke test pass. The installer is currently unsigned; public versioned downloads await an intentionally approved release tag.
+- **Android:** Capacitor 8 app and CI release-signing pipeline are implemented. Owner-confirmed Android/PWA device validation is complete; a tagged release APK still needs download/checksum verification.
 - **AI:** optional ChatGPT integration is separate from the core app and is not required for workspace use.
 
 ## Web PWA
@@ -100,6 +100,7 @@ The Android CI workflow builds a debug APK using the default debug key; it is no
 - [Database Model](docs/DATABASE.md)
 - [Offline Sync Protocol](docs/SYNC-PROTOCOL.md)
 - [Build and Releases](docs/RELEASES.md)
+- [End-user Installation Guide](docs/INSTALLATION.md)
 - [Security Notes](docs/SECURITY.md)
 
 ## Privacy model
