@@ -104,7 +104,7 @@ Phase 5.8/5.9 release gate: preserve the existing OAuth Server configuration, ke
 - [x] Add tag-driven Windows and Android release build/publish workflow (`.github/workflows/release.yml`).
 - [x] Keep Android signing material in GitHub Actions secrets and remove the temporary runner keystore after the build.
 - [x] Automate GitHub Release notes, platform asset upload, and SHA-256 checksums.
-- [ ] Push an intentionally approved version tag and verify both platform jobs plus the published release assets.
+- [ ] Push an intentionally approved version tag and verify both platform jobs plus the published release assets. PR #50 (`eecf415`) is merged; its post-merge CI verification, GitHub Pages build/deploy, Android debug build, and Windows installer build all completed successfully (runs `53124724324`, `53124724351`, `53124724415`, `53124724420`). These are main-branch build/deploy checks, not a tagged public release.
 - [ ] Download the release EXE/APK and verify `SHA256SUMS.txt`; Android/PWA application validation is owner-confirmed complete, while the tagged release APK artifact still needs checksum/download verification and the Windows installer needs physical-device acceptance.
 - [x] Add end-user installation instructions for Windows EXE, Android APK, and browser-installed PWA, including checksum, unsigned-installer, data-backup, and troubleshooting guidance (see `docs/INSTALLATION.md`). Windows installer remains unsigned until Authenticode signing is configured.
 
