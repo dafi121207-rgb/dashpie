@@ -12,14 +12,14 @@ The release work is stacked and must be accepted in dependency order:
 | [#39](https://github.com/dafi121207-rgb/dashpie/pull/39) | 5.9B — pending task proposals | Merged into `main` | `88b5f26aea55` | 5/5 workflows successful |
 | [#40](https://github.com/dafi121207-rgb/dashpie/pull/40) | 5.9C — in-app owner review | Merged into `main` | `8c3c7a154c46` | 4/4 workflows successful |
 | [#41](https://github.com/dafi121207-rgb/dashpie/pull/41) | 5.9D — security/concurrency acceptance | Merged into `main` | `da1b82a8c6fc` | 4/4 workflows successful on PR head |
-| [#42](https://github.com/dafi121207-rgb/dashpie/pull/42) | 5.9E — deployment readiness preflight | Open, Draft; docs-only | Current PR head | 3/3 workflows successful on prior head; latest docs-only refresh awaits CI |
+| [#42](https://github.com/dafi121207-rgb/dashpie/pull/42) | 5.9E — deployment readiness preflight | Merged into `main` | `09d54ce12f8e` | 3/3 workflows successful on PR head |
 The successful workflow sets cover the PWA typecheck/tests/build, fresh local Supabase migration replay and SQL acceptance, Android debug APK build, and Windows installer build/smoke workflow. On the current PR #41 head, the database job ran the security acceptance SQL and three-session concurrency test successfully; the race returned one applied decision and one idempotent duplicate, with exactly one task, sync event, and approval audit event. PR #39 also ran the MCP Edge Function checks.
 
 These are CI results for the listed commits, not proof of physical-device live acceptance or hosted database changes. PRs #39, #40, and #41 are merged into `main` in dependency order. PR #41's squash-merge commit is `8a231f9ef1415c517a7e93b24a028b628378d707`.
 
 The merge push triggered five additional `main` workflows: CI #181, Supabase Database Baseline #66, GitHub Pages #48, Windows Desktop Build #109, and Android Build #107. All five completed successfully. Pages #48 included both successful `build` and `deploy` jobs. These workflow results validate the merged source/build pipeline; they do not apply hosted migrations or deploy the Supabase Edge Function.
 
-PR #42 is the only remaining review item for this documentation phase. It is open, Draft, based on `main`, and limited to the two documentation files in this PR. Keep it Draft until the owner reviews it; do not infer merge authorization from CI success.
+PR #42 was squash-merged into `main` as `1e6bec161517ab93a96124e47fa98824dc7aaf76`. Its documentation-only merge closes the repository review item; it does not authorize any production operation.
 
 ## 2. Deployment surfaces and automatic behavior
 
@@ -110,8 +110,8 @@ A successful `pg_restore` alone is not sufficient to close this gate.
 
 The implementation prerequisites PRs #39–#41 have already been merged into `main`. The remaining preparation and production rollout steps are still gated:
 
-1. Revalidate the live repository state before any further merge: PR #39, #40, and #41 are merged; PR #41's squash-merge commit is `8a231f9ef1415c517a7e93b24a028b628378d707`. The post-merge push triggered five successful workflows, including Pages run #48. PR #42 remains an open Draft, based on `main`, with exactly two documentation files in its diff.
-2. Keep PR #42 Draft while reviewing its documentation. Merging this PR is a separate repository action and requires the owner's explicit approval; do not merge it automatically because CI is green.
+1. PRs #39–#42 are merged into `main` in dependency order. PR #42's squash-merge commit is `1e6bec161517ab93a96124e47fa98824dc7aaf76`; it changes documentation only. Recheck current workflow and deployment state before further release work.
+2. The Phase 5.9E documentation review item is closed. Its merge does not authorize hosted migrations, Edge Function deployment, OAuth changes, grant activation, or production task writes.
 3. The PWA is already deployed at [https://dafi121207-rgb.github.io/dashpie/](https://dafi121207-rgb.github.io/dashpie/) from Pages run #48. Verify the `github-pages` environment's required reviewers directly in repository Settings → Environments → `github-pages`. Run #48 completed without a visible approval wait, so a required-reviewer gate has not been demonstrated. The integration cannot inspect that setting with its current repository permissions.
 4. Complete a fresh encrypted, off-repository backup and inventory the recovery material not included in the previous PostgreSQL dump. Perform an isolated restore rehearsal and explicitly accept any remaining recovery gaps before hosted DDL.
 5. Recheck the actual Supabase project plan, remote migration ledger, catalog, OAuth Server setting, DCR setting, and current deployed Edge Function immediately before rollout. The verified snapshot in Section 3 records the 5.9B/5.9C schema as absent and `dashpie-mcp` as read-only v2; OAuth Server/DCR were not queried live in that check.
@@ -164,7 +164,7 @@ No rollback SQL is pre-approved by this document. Review the exact dependency or
 
 Phase 5.9E preparation is ready for review when this document is reviewed alongside PRs #39–#41. The phase is **not** complete for production until all of these are recorded:
 
-- [x] Implementation PRs #39, #40, and #41 are merged into `main` in dependency order; PR #42 remains Draft and is not approved for merge.
+- [x] Implementation PRs #39–#41 and the Phase 5.9E documentation PR #42 are merged into `main` in dependency order.
 - [ ] GitHub Pages deployment protection/order is verified.
 - [ ] Current Supabase configuration and remote migration ledger are captured.
 - [ ] Fresh backup, hashes, and restore rehearsal are complete with recovery limitations accepted.
