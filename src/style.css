@@ -2701,3 +2701,80 @@ body:has(.oauth-screen) .auth-session-bar { display: none; }
   .oauth-card { padding: 26px 20px; }
   .oauth-card h1 { font-size: 34px; }
 }
+
+
+/* ---- Dropdown alignment and compact-screen polish ---- */
+.input:is(select) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 42px;
+  background-color: var(--surface-2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A5A7A4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+  text-overflow: ellipsis;
+}
+.input:is(select):hover {
+  border-color: #555957;
+}
+.input:is(select):focus-visible {
+  border-color: var(--accent-lime);
+}
+.input:is(select) option {
+  color: var(--text-primary);
+  background: var(--surface-2);
+}
+.filter-select-wrap {
+  min-width: 0;
+}
+.filter-select-wrap .input-pill {
+  min-width: 208px;
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  .filter-bar-split {
+    align-items: stretch;
+    gap: 12px;
+  }
+  .filter-pills {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding: 2px 1px 5px;
+    scrollbar-width: none;
+  }
+  .filter-pills::-webkit-scrollbar { display: none; }
+  .filter-pill { flex: 0 0 auto; }
+  .filter-select-wrap,
+  .filter-select-wrap .input-pill {
+    width: 100%;
+    min-width: 0;
+  }
+  .page-header { align-items: stretch; }
+  .page-actions { width: 100%; }
+  .page-actions > .btn { width: 100%; }
+  .task-proposals-modal {
+    width: min(100%, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    padding: 14px;
+    overflow-y: auto;
+  }
+  .task-proposals-modal .modal-header {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .task-proposals-modal .modal-title {
+    font-size: clamp(20px, 6vw, 25px);
+    line-height: 1.1;
+  }
+  .task-proposals-modal .modal-header .muted-text {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .proposal-header-actions { flex: 0 0 auto; }
+  .proposal-section-heading { align-items: flex-start; }
+  .proposal-history-row { gap: 8px; }
+  .proposal-history-row > .pill-badge { white-space: normal; text-align: center; }
+}
