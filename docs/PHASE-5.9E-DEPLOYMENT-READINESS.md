@@ -176,3 +176,20 @@ Phase 5.9E preparation is ready for review when this document is reviewed alongs
 - [ ] Disable/reject-pending kill-switch behavior is demonstrated and documented.
 
 **Release boundary:** this phase does not authorize merging PRs, hosted migrations, Edge Function deployment, GitHub Pages release, OAuth setting changes, grant insertion/enabling, or real task writes. Each production action requires explicit owner approval at the time it is to be performed.
+
+## 10. Read-only follow-up audit — 2027-01-01
+
+A further read-only audit was performed after PR #53 was merged. No production data, schema, OAuth settings, Edge Functions, or grants were changed.
+
+- Supabase project remains `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- The remote migration ledger still contains ten migrations; latest is `20261231073247` (`dashpie_oauth_readonly_allowlist`). The 5.9B and 5.9C proposal migrations remain absent.
+- The live table catalog contains neither `private.dashpie_oauth_write_clients` nor `private.dashpie_task_proposals`.
+- A direct `pg_proc` catalog query returned no functions named `dashpie_create_task_proposal`, `dashpie_list_task_proposals`, or `dashpie_decide_task_proposal`.
+- Edge Function `dashpie-mcp` remains ACTIVE v2. Its deployed source registers the six existing read-only tools only; no proposal tools are deployed.
+- Supabase security/performance/health checks completed. Warnings remain for leaked-password protection being disabled and multiple permissive authenticated SELECT policies on `public.notes`, `public.projects`, and `public.tasks`. Informational findings include RLS-enabled private tables without policies and an unindexed owner-config foreign key. These findings are recorded for review; no policy, index, or Auth setting was changed.
+- OAuth Server / Dynamic Client Registration settings and GitHub Pages environment protection could not be verified through the available read-only connector permissions. They remain explicit manual pre-rollout checks, not assumed-safe settings.
+- The previous PostgreSQL dump and isolated restore rehearsal are not repeated here. They remain insufficient to prove recovery of Auth/provider configuration, Storage object bytes, Vault, or Edge Function secrets/settings.
+
+### Follow-up disposition
+
+The read-only backend remains intentionally unactivated for task proposals. The next safe work is repository/CI and documentation validation. Do not apply the missing migrations, deploy a new Edge Function, alter OAuth/DCR, enable a grant, or perform a positive production write without the separate approvals described above.
