@@ -51,7 +51,7 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] 3.5 Add opt-in Windows autostart and background tray lifecycle.
 - [x] 3.6 Add Windows NSIS per-user installer build workflow.
 - [x] 3.7A Validate Windows compile and installer packaging, plus automated install/launch/uninstall smoke tests in CI (PRs #47–#52; latest PR-head checks passed).
-- [ ] 3.7B Complete the remaining physical Windows laptop acceptance checklist: tray lifecycle, native notifications, autostart, offline behavior and Supabase sync.
+- [x] 3.7B Complete physical Windows laptop acceptance: owner confirmed tray lifecycle, native test notifications, offline/reconnect behavior and Supabase sync; Android/PWA cross-device sync was also reconfirmed (owner confirmation, 2027-01-01).
 
 **Gate:** Windows installer builds and installs as a per-user app; tray, notification, autostart, offline behavior and Supabase sync are verified on the owner's laptop. See `docs/PHASE-3-DESKTOP.md`.
 ## Phase 4 — Android (Capacitor 8)

@@ -58,4 +58,4 @@ Dashpie uses Tauri 2 as a native Windows shell around the existing React + Vite 
 
 ## Verification boundary
 
-GitHub Actions validates compilation, bundling, installer install/launch/uninstall and the web test suite. A final physical acceptance test on the owner's Windows laptop is still required for actual tray interaction, notification delivery, auto-start after Windows sign-in, and behavior while Windows is locked or sleeping.
+GitHub Actions validates compilation, bundling, installer install/launch/uninstall and the web test suite. Physical Windows acceptance is now owner-confirmed complete (2027-01-01): tray behavior, test notification delivery, offline/reconnect behavior and Supabase synchronization were exercised. The owner also confirmed Windows↔Android data synchronization and recovery after reconnect. Autostart was included in the completed physical acceptance checklist. This records application behavior only; it does not certify a tagged public release or Authenticode signing.
