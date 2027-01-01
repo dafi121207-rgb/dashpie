@@ -67,7 +67,7 @@ jobs:
           openssl enc -aes-256-cbc -pbkdf2 -salt \
             -in "$RUNNER_TEMP/dashpie-production-backup.tar.gz" \
             -out "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc" \
-            -pass env:BACKUP_ENCRYPTION_PASSPHRASE
+            -iter 600000 -pass env:BACKUP_ENCRYPTION_PASSPHRASE
           test -s "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc"
           sha256sum "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc" > "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc.sha256"
           rm -f "$RUNNER_TEMP/dashpie-production-backup.tar.gz"
