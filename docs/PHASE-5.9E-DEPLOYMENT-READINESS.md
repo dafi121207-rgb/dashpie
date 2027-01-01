@@ -209,3 +209,27 @@ The remaining Phase 5.9E work is the production-readiness gate described above: 
 A fresh read-only check was performed after PR #57 was merged. Project `dbqobifiivrnumycfgqo` reported `ACTIVE_HEALTHY` on PostgreSQL 17.12. The remote migration ledger still contains ten entries and ends at `20261231073247` (`dashpie_oauth_readonly_allowlist`). The live table listing still contains neither `private.dashpie_oauth_write_clients` nor `private.dashpie_task_proposals`; the only private Dashpie tables returned were `private.dashpie_owner_config` and `private.dashpie_oauth_readonly_clients`. The deployed `dashpie-mcp` Edge Function remains ACTIVE v2. This confirms that the 5.9B/5.9C proposal backend is still absent from production and that PR #57's frontend error-state correction does not activate it.
 
 This check was read-only. No SQL, migration, grant, OAuth/DCR setting, Edge Function, secret, or production workspace data was changed. The exact reviewed migrations remain local repository candidates only until the recovery, control-plane, and explicit production-authorization gates are satisfied.
+
+
+## 13. Owner-assisted deployment and production recheck — 2027-01-01
+
+The owner inspected the GitHub repository environment settings for `github-pages`. The visible protection configuration has **Required reviewers disabled**, **Wait timer disabled**, no custom protection rule configured, and **Allow administrators to bypass configured protection rules enabled**. Deployment branches/tags are restricted to the `main` branch (one branch allowed, zero tags). Therefore Pages deployment is branch-restricted but does not have a GitHub environment approval gate. No settings were changed during the inspection.
+
+The owner inspected the Actions repository-secret names. The following Android signing secret names are present: `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEYSTORE_BASE64`, and `ANDROID_KEYSTORE_PASSWORD`. The `github-pages` environment reports no environment-specific secrets. Secret values were not opened or copied; presence of names does not validate their contents or prove that a tagged signing workflow will succeed.
+
+After PR #59 was merged, the local checkout was fast-forwarded to `cd5518a31481c53d61468874e391fc1a0f6a934e`. The owner verified that local `main` and `origin/main` point to that commit. CI #224, Android Build #150, Windows Desktop Build #152, and GitHub Pages #66 completed successfully. These checks validate the source/build/deployment workflow, not the release signing secrets or hosted Supabase proposal backend.
+
+A fresh read-only Supabase check reconfirmed project `dbqobifiivrnumycfgqo` as `ACTIVE_HEALTHY` on PostgreSQL 17.12. The migration ledger still contains ten migrations and ends at `20261231073247`. `dashpie-mcp` remains ACTIVE v2 and its deployed source exposes only the six existing read-only tools. The Supabase project has no development branches at the time of this check. Creating a Supabase development branch can incur additional compute charges, so no branch was created. No hosted migration, Edge Function deployment, OAuth/DCR change, write-grant change, or production task write was performed.
+
+### Updated disposition
+
+- [x] Inspect `github-pages` deployment protection settings; result: no required-reviewer gate, main-only deployment restriction.
+- [x] Confirm Android signing secret names are present without exposing values.
+- [x] Reconfirm the current production migration ledger and deployed read-only Edge Function.
+- [ ] Validate Android signing secret contents through a separately approved tagged release rehearsal; do not expose secret values.
+- [ ] Complete a fresh encrypted off-repository full-scope backup, inventory uncovered recovery material, and perform an isolated restore rehearsal.
+- [ ] Decide whether to configure a required-reviewer gate for `github-pages`; this is an owner-controlled repository setting and was not changed during this preflight.
+- [ ] Rehearse migrations against a disposable database. A hosted Supabase development branch was not created because it can incur charges; use a local Supabase replay or obtain explicit cost approval before creating a hosted branch.
+- [ ] Verify OAuth Server and Dynamic Client Registration directly in the Supabase control plane.
+
+The production rollout remains blocked on backup/recovery evidence, exact disposable-database replay and catalog review, direct OAuth/DCR verification, and separate explicit authorization for each hosted production operation. This addendum is documentation-only and does not authorize or perform any deployment.
