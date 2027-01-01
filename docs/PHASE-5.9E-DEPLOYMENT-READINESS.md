@@ -233,3 +233,20 @@ A fresh read-only Supabase check reconfirmed project `dbqobifiivrnumycfgqo` as `
 - [ ] Verify OAuth Server and Dynamic Client Registration directly in the Supabase control plane.
 
 The production rollout remains blocked on backup/recovery evidence, exact disposable-database replay and catalog review, direct OAuth/DCR verification, and separate explicit authorization for each hosted production operation. This addendum is documentation-only and does not authorize or perform any deployment.
+
+
+## 14. Encrypted backup pipeline hardening — 2027-01-01
+
+A review of the first successful encrypted-backup run (`53160000659`) identified three limitations in that artifact format: AES-256-CBC had only an unkeyed SHA-256 sidecar (no keyed ciphertext-authentication tag), the dump omitted the `supabase_migrations` schema/history, and the artifact retention was one day.
+
+The follow-up hardening change in this PR:
+
+- Retains OpenSSL AES-256-CBC with PBKDF2 (600,000 iterations), and adds encrypt-then-MAC HMAC-SHA256 using an independently derived, domain-separated key. The workflow verifies the HMAC on the runner before upload. A checksum remains available for transfer-corruption checks.
+- Exports `supabase_migrations` schema and data separately, alongside roles, schema, and application data.
+- Stores a manifest inside the encrypted archive that records the tool version, capture time, included files, and explicitly excluded recovery material.
+- Retains the encrypted artifact and its checksum/HMAC sidecars for seven days instead of one day.
+- Adds standard-library tests for successful verification, wrong passphrases, tampered ciphertext, and invalid OpenSSL file headers.
+
+The previously generated artifact from run `53160000659` is still the earlier format: encrypted AES-CBC plus an unkeyed SHA-256 checksum, without migration-history exports or HMAC. It remains useful as an encrypted fallback until its expiry, but it must not be described as the final hardened backup. After this PR is accepted, dispatch the updated backup workflow and download all three artifacts (`.enc`, `.enc.hmac`, and `.enc.sha256`) before relying on it.
+
+**Scope limitation remains:** neither the old nor the updated SQL archive contains Storage object bytes, Supabase Auth/provider settings, Vault contents, Edge Function source/secrets/runtime settings, or GitHub secrets/settings. Keep those recovery surfaces inventoried and protected separately. This workflow change does not deploy hosted migrations, change OAuth/DCR, enable a write grant, or mutate workspace data.

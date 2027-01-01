@@ -42,38 +42,74 @@ jobs:
             exit 1
           fi
 
-      - name: Dump roles, schema, and data
+      - name: Dump roles, schema, data, and migration history
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/dashpie-backup"
-          supabase db dump --remote="$SUPABASE_DB_URL" --role-only --file "$RUNNER_TEMP/dashpie-backup/roles.sql"
-          supabase db dump --remote="$SUPABASE_DB_URL" --file "$RUNNER_TEMP/dashpie-backup/schema.sql"
+          backup_dir="$RUNNER_TEMP/dashpie-backup"
+          supabase db dump --remote="$SUPABASE_DB_URL" --role-only --file "$backup_dir/roles.sql"
+          supabase db dump --remote="$SUPABASE_DB_URL" --file "$backup_dir/schema.sql"
           supabase db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy \
             -x storage.buckets_vectors \
             -x storage.vector_indexes \
             -x storage.buckets_analytics \
-            --file "$RUNNER_TEMP/dashpie-backup/data.sql"
-          for file in roles.sql schema.sql data.sql; do
-            test -s "$RUNNER_TEMP/dashpie-backup/$file" || { echo "Backup output missing or empty: $file"; exit 1; }
+            --file "$backup_dir/data.sql"
+          supabase db dump --remote="$SUPABASE_DB_URL" --schema supabase_migrations \
+            --file "$backup_dir/migration-history-schema.sql"
+          supabase db dump --remote="$SUPABASE_DB_URL" --schema supabase_migrations \
+            --data-only --use-copy --file "$backup_dir/migration-history-data.sql"
+          for file in roles.sql schema.sql data.sql migration-history-schema.sql migration-history-data.sql; do
+            test -s "$backup_dir/$file" || { echo "Backup output missing or empty: $file"; exit 1; }
           done
+          {
+            echo "Dashpie encrypted production database backup"
+            echo "Project ref: dbqobifiivrnumycfgqo"
+            echo "Created UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "Supabase CLI: $(supabase --version)"
+            echo
+            echo "Included files:"
+            echo "- roles.sql"
+            echo "- schema.sql"
+            echo "- data.sql"
+            echo "- migration-history-schema.sql"
+            echo "- migration-history-data.sql"
+            echo
+            echo "Excluded recovery material:"
+            echo "- Storage object bytes and bucket configuration"
+            echo "- Supabase Auth provider/project settings and all Auth-managed configuration"
+            echo "- Supabase Vault contents"
+            echo "- Edge Function source, secrets, and project-level runtime settings"
+            echo "- GitHub repository/environment secrets and settings"
+            echo
+            echo "The encrypted SQL archive is not a full Supabase project backup."
+          } > "$backup_dir/MANIFEST.txt"
 
-      - name: Encrypt backup archive
+      - name: Encrypt backup and authenticate ciphertext
         env:
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         shell: bash
         run: |
           set -euo pipefail
           test -n "${BACKUP_ENCRYPTION_PASSPHRASE:-}" || { echo "Missing BACKUP_ENCRYPTION_PASSPHRASE repository secret."; exit 1; }
-          tar -C "$RUNNER_TEMP/dashpie-backup" -czf "$RUNNER_TEMP/dashpie-production-backup.tar.gz" roles.sql schema.sql data.sql
+          backup_dir="$RUNNER_TEMP/dashpie-backup"
+          archive="$RUNNER_TEMP/dashpie-production-backup.tar.gz"
+          encrypted="$archive.enc"
+          tar -C "$backup_dir" -czf "$archive" \
+            roles.sql schema.sql data.sql \
+            migration-history-schema.sql migration-history-data.sql MANIFEST.txt
           openssl enc -aes-256-cbc -pbkdf2 -salt \
-            -in "$RUNNER_TEMP/dashpie-production-backup.tar.gz" \
-            -out "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc" \
+            -in "$archive" \
+            -out "$encrypted" \
             -iter 600000 -pass env:BACKUP_ENCRYPTION_PASSPHRASE
-          test -s "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc"
-          sha256sum "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc" > "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc.sha256"
-          rm -f "$RUNNER_TEMP/dashpie-production-backup.tar.gz"
-          rm -rf "$RUNNER_TEMP/dashpie-backup"
+          test -s "$encrypted"
+          python3 scripts/backup_integrity.py create \
+            --input "$encrypted" --hmac-file "$encrypted.hmac"
+          python3 scripts/backup_integrity.py verify \
+            --input "$encrypted" --hmac-file "$encrypted.hmac"
+          sha256sum "$encrypted" > "$encrypted.sha256"
+          rm -f "$archive"
+          rm -rf "$backup_dir"
 
       - name: Upload encrypted backup artifact
         uses: actions/upload-artifact@v4
@@ -81,13 +117,17 @@ jobs:
           name: dashpie-production-backup-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/dashpie-production-backup.tar.gz.enc
+            ${{ runner.temp }}/dashpie-production-backup.tar.gz.enc.hmac
             ${{ runner.temp }}/dashpie-production-backup.tar.gz.enc.sha256
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
       - name: Remove temporary backup files
         if: always()
         shell: bash
         run: |
           rm -rf "$RUNNER_TEMP/dashpie-backup"
-          rm -f "$RUNNER_TEMP/dashpie-production-backup.tar.gz" "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc" "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc.sha256"
+          rm -f "$RUNNER_TEMP/dashpie-production-backup.tar.gz" \
+            "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc" \
+            "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc.hmac" \
+            "$RUNNER_TEMP/dashpie-production-backup.tar.gz.enc.sha256"
