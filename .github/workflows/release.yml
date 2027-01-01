@@ -1,0 +1,226 @@
+name: GitHub Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashpie-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Build Windows installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Use npm with the Arborist peer-set fix
+        run: npm install --global npm@11.6.0
+
+      - name: Refresh lockfile for pinned platform packages
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install stable Rust MSVC toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Build Windows NSIS installer
+        run: npm run tauri:build
+
+      - name: Package Windows installer and checksum
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $installer = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -File | Select-Object -First 1
+          if (-not $installer) { throw "NSIS installer was not generated." }
+          $name = "Dashpie-Setup-$env:RELEASE_TAG-unsigned.exe"
+          Copy-Item $installer.FullName $name
+          $hash = (Get-FileHash $name -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name" | Set-Content -Encoding ascii "$name.sha256"
+
+      - name: Upload Windows release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: |
+            Dashpie-Setup-${{ github.ref_name }}-unsigned.exe
+            Dashpie-Setup-${{ github.ref_name }}-unsigned.exe.sha256
+          if-no-files-found: error
+          retention-days: 3
+
+  android:
+    name: Build signed Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tagged source
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Validate signing secrets and prepare private keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]] || missing+=("ANDROID_KEYSTORE_BASE64")
+          [[ -n "${ANDROID_KEYSTORE_PASSWORD:-}" ]] || missing+=("ANDROID_KEYSTORE_PASSWORD")
+          [[ -n "${ANDROID_KEY_ALIAS:-}" ]] || missing+=("ANDROID_KEY_ALIAS")
+          [[ -n "${ANDROID_KEY_PASSWORD:-}" ]] || missing+=("ANDROID_KEY_PASSWORD")
+          if (( ${#missing[@]} > 0 )); then
+            echo "Missing required GitHub Actions secrets: ${missing[*]}"
+            exit 1
+          fi
+          keystore_file="$RUNNER_TEMP/dashpie-release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$keystore_file" >> "$GITHUB_ENV"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore_file"
+          test -s "$keystore_file"
+          chmod 600 "$keystore_file"
+          keytool -list -keystore "$keystore_file" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Use npm with the Arborist peer-set fix
+        run: npm install --global npm@11.6.0
+
+      - name: Refresh lockfile for pinned platform packages
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Typecheck and run regression tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build production web assets
+        run: npm run build
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          RELEASE_VERSION: ${{ github.ref_name }}
+          RELEASE_CODE: ${{ github.run_number }}
+        shell: bash
+        run: |
+          version="${RELEASE_VERSION#v}"
+          ./gradlew --no-daemon clean assembleRelease -PdashpieVersionName="$version" -PdashpieVersionCode="$RELEASE_CODE"
+
+      - name: Verify and package Android APK
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          source_apk="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$source_apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$apksigner"
+          "$apksigner" verify --verbose --print-certs "$source_apk"
+          apk="Dashpie-$RELEASE_TAG-android.apk"
+          cp "$source_apk" "$apk"
+          sha256sum "$apk" | tee "$apk.sha256"
+
+      - name: Upload Android release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: |
+            Dashpie-${{ github.ref_name }}-android.apk
+            Dashpie-${{ github.ref_name }}-android.apk.sha256
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Remove private keystore from runner
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "${ANDROID_KEYSTORE_PATH:-}" ]]; then
+            rm -f "$ANDROID_KEYSTORE_PATH"
+          fi
+
+  publish:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    needs: [windows, android]
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows release files
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: release-assets
+
+      - name: Download Android release files
+        uses: actions/download-artifact@v4
+        with:
+          name: android-release
+          path: release-assets
+
+      - name: Create combined SHA-256 manifest
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          sha256sum *.exe *.apk > SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Dashpie ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/*.exe
+            release-assets/*.exe.sha256
+            release-assets/*.apk
+            release-assets/*.apk.sha256
+            release-assets/SHA256SUMS.txt

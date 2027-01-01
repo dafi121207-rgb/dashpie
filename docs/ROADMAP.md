@@ -100,20 +100,21 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 Phase 5.8/5.9 release gate: preserve the existing OAuth Server configuration, keep Dynamic Client Registration OFF, and keep the read-only test grant disabled. Do not infer current live state from this historical record; verify the control plane before deployment. See `docs/PHASE-5.8-MCP-INSPECTOR.md`.
 
 ## Phase 6 — Repeatable GitHub releases
-- [ ] Add CI for typecheck, tests and PWA build.
-- [ ] Add tag-driven Windows and Android build workflow.
-- [ ] Store signing materials only in GitHub Actions secrets.
-- [ ] Upload signed installers/APK as GitHub Release assets.
-- [ ] Publish release notes, SHA-256 checksums and install instructions.
-- [ ] Verify assets by downloading and smoke-testing each release.
+- [x] Add CI for typecheck, tests and PWA build (existing CI workflow).
+- [x] Add tag-driven Windows and Android release build/publish workflow (`.github/workflows/release.yml`).
+- [x] Keep Android signing material in GitHub Actions secrets and remove the temporary runner keystore after the build.
+- [x] Automate GitHub Release notes, platform asset upload, and SHA-256 checksums.
+- [ ] Push an intentionally approved version tag and verify both platform jobs plus the published release assets.
+- [ ] Download the EXE/APK, verify checksums, and smoke-test installation on the physical Windows laptop and Android phone.
+- [ ] Add/verify end-user installation instructions. Windows installer remains unsigned until Authenticode signing is configured.
 
-**Gate:** one version tag produces a verified Windows installer and Android APK.
+**Gate:** one approved version tag produces verified downloadable Windows and Android installers, with checksums and accurate signing disclosures. See `docs/PHASE-6-RELEASES.md`.
 
 ## Release naming
 
 - Tags: `v0.2.0`, `v0.3.0`, `v1.0.0`.
-- Windows assets: `Dashpie-Setup-vX.Y.Z.exe`, optionally `Dashpie-vX.Y.Z-x64.msi`.
-- Android asset: `Dashpie-vX.Y.Z-android-arm64.apk`.
+- Windows asset: `Dashpie-Setup-vX.Y.Z-unsigned.exe` (Authenticode signing not yet configured).
+- Android asset: `Dashpie-vX.Y.Z-android.apk` (signed universal APK).
 - Optional store package: `Dashpie-vX.Y.Z.aab`.
 
 GitHub Releases are for downloadable installers; GitHub Actions artifacts are temporary build/test outputs; GitHub Packages is not the destination for APK/MSI/EXE files.
