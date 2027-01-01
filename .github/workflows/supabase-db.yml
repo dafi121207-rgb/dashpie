@@ -2,7 +2,7 @@ name: Supabase Database Baseline
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "phase-5.9c/**"]
     paths:
       - "supabase/**"
       - ".github/workflows/supabase-db.yml"
@@ -59,6 +59,12 @@ jobs:
 
       - name: Run MCP task proposal review assertions
         run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/task_proposal_review_test.sql
+
+      - name: Run MCP task proposal security acceptance assertions
+        run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/task_proposal_security_acceptance_test.sql
+
+      - name: Run MCP task proposal concurrency acceptance
+        run: bash supabase/tests/task_proposal_concurrency_test.sh
 
       - name: Stop local Supabase stack
         if: always()
