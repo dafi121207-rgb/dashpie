@@ -30,12 +30,17 @@ The Android Gradle configuration accepts `dashpieVersionName` and `dashpieVersio
 
 ## Verification still required
 
-- [ ] Run the workflow from a real version tag after confirming all four Android signing secrets are present and valid.
-- [ ] Confirm Windows and Android jobs succeed from the same tag.
+- [ ] Obtain explicit owner approval for the exact version tag to publish; pushing a matching tag immediately triggers public release publication.
+- [ ] Run the workflow from that real version tag and confirm all four Android signing secrets are present and valid without exposing their values.
+- [ ] Confirm Windows and Android release jobs succeed from the same tag and the publish job creates the expected assets.
 - [ ] Download the published EXE and APK from the GitHub Release and verify `SHA256SUMS.txt`.
-- [ ] Install and smoke-test the Windows installer and Android APK on the owner's physical devices.
-- [ ] Add/verify release installation instructions and disclose that the Windows installer is unsigned until Authenticode signing is separately configured.
+- [ ] Complete physical installation and smoke acceptance of the Windows installer. The Windows installer remains unsigned until Authenticode signing is separately configured.
+
+Completed acceptance and documentation:
+- [x] Owner-confirmed physical Android and PWA validation is complete (recorded in PR #46).
+- [x] Add end-user installation instructions for Windows EXE, Android APK, and browser-installed PWA, including checksum and unsigned-installer guidance (PR #47; see `docs/INSTALLATION.md`).
+- [x] Windows CI installer packaging and automated install/launch/uninstall smoke test passed on the main-branch build before this documentation update.
 
 ## Current status
 
-The tag-triggered workflow and version metadata support are merged into `main` by PR #44 (merge commit `a6f2ef485dae57e56abf765b1e150559049cb177`). The PR-head CI, Windows Desktop Build, and Android Build all passed. The post-merge `main` CI, Windows Desktop Build, Android Build, and GitHub Pages workflows also completed successfully (Actions runs `53115539775`, `53115539823`, `53115539770`, and `53115539873`). These checks validate the normal main-branch builds; they do not exercise the tag-triggered release workflow. No version tag has been pushed and no public release has been created.
+The tag-triggered workflow and version metadata support are merged into `main` by PR #44 (merge commit `a6f2ef485dae57e56abf765b1e150559049cb177`). PR #46 records owner-confirmed Android/PWA physical acceptance. PR #47 adds the end-user installation guide and updates the README. The PR #47 merge commit is `1c6044e96ae58ff7e4ff50244c9d9c957debbe85`; its post-merge `main` checks (verify, Windows installer, Android debug, and production build) are running as of 2027-01-01. These normal main-branch checks do not exercise the tag-triggered release workflow. The repository currently has no published GitHub Release and no version tag has been intentionally pushed.
