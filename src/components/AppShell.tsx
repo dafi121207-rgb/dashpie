@@ -129,12 +129,6 @@ export function AppShell({
             <span className="sync-pill-text">{syncLabel}</span>
           </button>
 
-          {isDesktop && (
-            <button type="button" className="icon-btn desktop-settings-trigger" onClick={onOpenDesktopSettings} aria-label="Desktop settings" title="Desktop settings">
-              <Monitor size={18} aria-hidden="true" />
-            </button>
-          )}
-
           <button type="button" className="icon-btn mobile-only-action" onClick={onOpenBackup} aria-label="Backup and restore" title="Backup and restore">
             <DatabaseBackup size={18} aria-hidden="true" />
           </button>
@@ -163,7 +157,8 @@ export function AppShell({
 
             <div className="rail-group" aria-label="Workspace utilities">
               {renderUtility('Search', Search, onOpenSearch)}
-              {renderUtility('Sync & Storage', DatabaseBackup, onOpenBackup)}
+              {renderUtility('Sync & Storage', Wifi, onOpenSync)}
+              {renderUtility('Backup & Restore', DatabaseBackup, onOpenBackup)}
               {renderUtility('Security', ShieldCheck, onOpenOAuthGrants)}
               {renderUtility('MCP task proposals', ClipboardCheck, onOpenTaskProposals)}
             </div>
