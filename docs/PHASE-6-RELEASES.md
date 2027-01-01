@@ -34,7 +34,7 @@ The Android Gradle configuration accepts `dashpieVersionName` and `dashpieVersio
 - [ ] Run the workflow from that real version tag and confirm all four Android signing secrets are present and valid without exposing their values.
 - [ ] Confirm Windows and Android release jobs succeed from the same tag and the publish job creates the expected assets.
 - [ ] Download the published EXE and APK from the GitHub Release and verify `SHA256SUMS.txt`.
-- [ ] Complete physical installation and smoke acceptance of the Windows installer. The Windows installer remains unsigned until Authenticode signing is separately configured.
+- [x] Complete physical Windows application acceptance (owner-confirmed 2027-01-01): tray behavior, test notification, offline/reconnect, autostart and Supabase sync. This does not replace tagged-release artifact installation/checksum verification. The Windows installer remains unsigned until Authenticode signing is separately configured.
 
 Completed acceptance and documentation:
 - [x] Owner-confirmed physical Android and PWA validation is complete (recorded in PR #46).
