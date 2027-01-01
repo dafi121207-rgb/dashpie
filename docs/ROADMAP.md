@@ -65,7 +65,7 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] 4.8A Add a manual Android release workflow, private Gradle signing configuration, secret validation and APK signature/checksum verification.
 - [x] 4.8B Generate and securely back up the private release key; configure the four GitHub Actions repository secrets.
 - [x] 4.8C Run the signed release build and verify/install its APK artifact.
-- [ ] 4.8D Complete physical Android acceptance: clean install, sign-in, session persistence, offline CRUD, reconnect sync and PWA-to-Android convergence.
+- [x] 4.8D Complete physical Android acceptance: owner confirms Android and PWA device validation is safe/complete, including the existing cross-device usage flow.
 
 **Gate:** signed APK installs and personal core flows work on the physical phone. The Android app uses a different WebView origin from the hosted PWA, so local IndexedDB and localStorage are not automatically shared; complete cloud sync or export/import backup before switching devices. See `docs/PHASE-4-ANDROID.md`.
 
@@ -89,7 +89,7 @@ The roadmap is for one owner using one Windows laptop and one Android phone. No 
 - [x] 5.7 Implement narrowly scoped read-only MCP tools for workspace summary, projects, tasks, notes, and deadlines; require verified top-level OAuth `client_id`, retain user-scoped RLS, and enforce bounded output/data minimization/prompt-injection boundaries (see `docs/PHASE-5.7-READONLY-MCP-TOOLS.md`). PR #35 merged as `e91137d`; the later Phase 5.8 production addendum records `dashpie-mcp` v2 active with six tools. The 5.9B proposal tools are not part of that recorded deployment.
 - [x] 5.8A Prepare a credential-free production endpoint preflight runner and the MCP Inspector/OAuth acceptance + revocation runbook (see `docs/PHASE-5.8-MCP-INSPECTOR.md`). Source/documentation only; no production deployment or Auth/DB changes.
 - [x] 5.8B Run the anonymous endpoint preflight and record the observed metadata/401 challenge. GitHub Actions MCP workflow #13 (`52952312720`) passed: protected-resource metadata returned HTTP 200 with one authorization server, and anonymous `initialize` + `tools/list` both returned HTTP 401 with the expected Bearer challenge.
-- [ ] 5.8C Live PKCE/read-only acceptance passed; allowlist disable was verified against an existing token. PR #37 and the owner-session grant UI are deployed; the owner confirmed the test grant was revoked and Supabase Auth reported its active OAuth sessions/refresh token invalidated. SEP-2352 issuer-stamp warning triage and a final PWA/Android smoke check remain open (see `docs/PHASE-5.8-MCP-INSPECTOR.md`).
+- [ ] 5.8C Live PKCE/read-only acceptance passed; allowlist disable was verified against an existing token. PR #37 and the owner-session grant UI are deployed; the owner confirmed the test grant was revoked and Supabase Auth reported its active OAuth sessions/refresh token invalidated. Owner now confirms the final PWA/Android device validation is safe/complete; SEP-2352 issuer-stamp warning triage remains open (see `docs/PHASE-5.8-MCP-INSPECTOR.md`).
 - [x] 5.9A Define the MCP write authorization boundary, separate write grant, proposal/approval lifecycle, owner-session approval, canonical sync mutation reuse, audit/privacy contract, test matrix, and staged rollout (see `docs/PHASE-5.9A-WRITE-AUTHORIZATION-DESIGN.md`). Design only; no database, OAuth, allowlist, or production changes.
 - [x] 5.9B Implement the private pending-task proposal ledger, separate empty/disabled-by-default write grant, owner/client-bound proposal RPC, and strict MCP task create/update proposal tools. Proposal calls never mutate workspace rows; owner approval is Phase 5.9C (see `docs/PHASE-5.9B-PENDING-TASK-PROPOSALS.md`). PR #39 is merged into `main` as `8867abe`; its 5/5 workflows passed. No production grant or migration was enabled.
 - [x] 5.9C Add owner-session review/approval UI and an atomic, one-time approval path that reuses the existing sync mutation implementation; add audit events (see `docs/PHASE-5.9C-IN-APP-PROPOSAL-REVIEW.md`). PR #40 is merged into `main` as `6247a41`; its 4/4 workflows passed. Hosted migration and production rollout remain separately gated.
@@ -105,7 +105,7 @@ Phase 5.8/5.9 release gate: preserve the existing OAuth Server configuration, ke
 - [x] Keep Android signing material in GitHub Actions secrets and remove the temporary runner keystore after the build.
 - [x] Automate GitHub Release notes, platform asset upload, and SHA-256 checksums.
 - [ ] Push an intentionally approved version tag and verify both platform jobs plus the published release assets.
-- [ ] Download the EXE/APK, verify checksums, and smoke-test installation on the physical Windows laptop and Android phone.
+- [ ] Download the release EXE/APK and verify `SHA256SUMS.txt`; Android/PWA application validation is owner-confirmed complete, while the tagged release APK artifact still needs checksum/download verification and the Windows installer needs physical-device acceptance.
 - [ ] Add/verify end-user installation instructions. Windows installer remains unsigned until Authenticode signing is configured.
 
 **Gate:** one approved version tag produces verified downloadable Windows and Android installers, with checksums and accurate signing disclosures. See `docs/PHASE-6-RELEASES.md`.
