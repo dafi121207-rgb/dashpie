@@ -25,13 +25,14 @@ jobs:
     env:
       SUPABASE_TELEMETRY_DISABLED: "1"
       SUPABASE_NO_UPDATE_NOTIFIER: "1"
-      BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
       BACKUP_RUN_ID: ${{ inputs.backup_run_id }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Validate inputs and secret presence
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -48,6 +49,8 @@ jobs:
           path: ${{ runner.temp }}/dashpie-backup-artifact
 
       - name: Verify, decrypt, and validate archive structure
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -129,7 +132,7 @@ jobs:
             fi
           }
           run_sql psql "$admin_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/roles.sql"
-          run_sql createdb -h 127.0.0.1 -p 54322 -U postgres dashpie_restore
+          run_sql env PGPASSWORD=postgres createdb -h 127.0.0.1 -p 54322 -U postgres dashpie_restore
           run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/schema.sql"
           run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/data.sql"
           run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/migration-history-schema.sql"
