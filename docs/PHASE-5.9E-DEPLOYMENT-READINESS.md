@@ -12,7 +12,7 @@ The release work is stacked and must be accepted in dependency order:
 | [#39](https://github.com/dafi121207-rgb/dashpie/pull/39) | 5.9B — pending task proposals | Merged into `main` | `88b5f26aea55` | 5/5 workflows successful |
 | [#40](https://github.com/dafi121207-rgb/dashpie/pull/40) | 5.9C — in-app owner review | Merged into `main` | `8c3c7a154c46` | 4/4 workflows successful |
 | [#41](https://github.com/dafi121207-rgb/dashpie/pull/41) | 5.9D — security/concurrency acceptance | Merged into `main` | `da1b82a8c6fc` | 4/4 workflows successful on PR head |
-| [#42](https://github.com/dafi121207-rgb/dashpie/pull/42) | 5.9E — deployment readiness preflight | Open, Draft; docs-only | `e695d236d1a2` | Pending review; not merged |
+| [#42](https://github.com/dafi121207-rgb/dashpie/pull/42) | 5.9E — deployment readiness preflight | Open, Draft; docs-only | Current PR head | 3/3 workflows successful; owner review pending |
 The successful workflow sets cover the PWA typecheck/tests/build, fresh local Supabase migration replay and SQL acceptance, Android debug APK build, and Windows installer build/smoke workflow. On the current PR #41 head, the database job ran the security acceptance SQL and three-session concurrency test successfully; the race returned one applied decision and one idempotent duplicate, with exactly one task, sync event, and approval audit event. PR #39 also ran the MCP Edge Function checks.
 
 These are CI results for the listed commits, not proof of physical-device live acceptance or hosted database changes. PRs #39, #40, and #41 are merged into `main` in dependency order. PR #41's squash-merge commit is `8a231f9ef1415c517a7e93b24a028b628378d707`.
