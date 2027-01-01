@@ -143,7 +143,7 @@ begin
     end if;
 
     if (p_payload ->> 'dueDate') <> '' then
-      if (p_payload ->> 'dueDate') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2} then
+      if (p_payload ->> 'dueDate') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
         raise exception using errcode = '22023', message = 'Invalid task due date';
       end if;
 
