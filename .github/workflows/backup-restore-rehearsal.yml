@@ -116,14 +116,14 @@ jobs:
           set -euo pipefail
           supabase start
 
-      - name: Restore into a separate disposable database
+      - name: Restore into disposable local Supabase database
         shell: bash
         run: |
           set -euo pipefail
           set +x
           work_dir="$RUNNER_TEMP/dashpie-restore/extracted"
           admin_url='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
-          restore_url='postgresql://postgres:postgres@127.0.0.1:54322/dashpie_restore'
+          restore_url='postgresql://postgres:postgres@127.0.0.1:54322/postgres'
           log_file="$RUNNER_TEMP/dashpie-restore/restore-internal.log"
           run_sql() {
             if ! "$@" >"$log_file" 2>&1; then
@@ -137,11 +137,11 @@ jobs:
           run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/data.sql"
           run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/migration-history-schema.sql"
           run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/migration-history-data.sql"
-          table_count="$(psql "$restore_url" -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema');")"
+          table_count="$(psql "$restore_url" -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('public','private');")"
           migration_count="$(psql "$restore_url" -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM supabase_migrations.schema_migrations;")"
           [[ "$table_count" =~ ^[0-9]+$ && "$table_count" -gt 0 ]] || { echo "Restored database has no application tables."; exit 1; }
           [[ "$migration_count" =~ ^[0-9]+$ && "$migration_count" -gt 0 ]] || { echo "Restored migration history is empty."; exit 1; }
-          echo "Restore completed. Non-system tables: $table_count; migration records: $migration_count."
+          echo "Restore completed. Application tables: $table_count; migration records: $migration_count."
           echo "No restored database contents were printed or uploaded."
 
       - name: Remove decrypted backup and stop disposable database
