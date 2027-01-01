@@ -143,7 +143,62 @@ begin
     end if;
 
     if (p_payload ->> 'dueDate') <> '' then
-      if (p_payload ->> 'dueDate') !~ '^\\d{4}-\\d{2}-\\d{2}$' then
+      if (p_payload ->> 'dueDate') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2} then
+        raise exception using errcode = '22023', message = 'Invalid task due date';
+      end if;
+
+      begin
+        perform (p_payload ->> 'dueDate')::date;
+      exception
+        when invalid_datetime_format or datetime_field_overflow then
+          raise exception using errcode = '22023', message = 'Invalid task due date';
+      end;
+    end if;
+  end if;
+  if p_payload ? 'projectId' then
+    if jsonb_typeof(p_payload -> 'projectId') not in ('string', 'null') then
+      raise exception using errcode = '22023', message = 'Invalid project association';
+    end if;
+    v_project_id := nullif(p_payload ->> 'projectId', '');
+    if v_project_id is not null and not exists (
+      select 1 from public.projects where user_id = v_user_id and id = v_project_id
+        and deleted_at is null and archived = false
+    ) then raise exception using errcode = '22023', message = 'Project is unavailable'; end if;
+  end if;
+  v_hash := encode(extensions.digest(convert_to(
+    p_operation || ':' || coalesce(p_entity_id, '') || ':' ||
+    coalesce(p_base_version, 0)::text || ':' || p_payload::text, 'UTF8'
+  ), 'sha256'), 'hex');
+  insert into private.dashpie_task_proposals (
+    user_id, oauth_client_id, request_key, operation, entity_id, base_version, payload_json, payload_hash
+  ) values (
+    v_user_id, v_client_id, v_request_key, p_operation, p_entity_id, p_base_version, p_payload, v_hash
+  ) on conflict (user_id, oauth_client_id, request_key) do nothing
+  returning id, expires_at into v_proposal_id, v_expires_at;
+  if v_proposal_id is null then
+    select * into v_existing from private.dashpie_task_proposals
+    where user_id = v_user_id and oauth_client_id = v_client_id and request_key = v_request_key;
+    if v_existing.payload_hash <> v_hash then
+      raise exception using errcode = '22023', message = 'Request key was already used for a different proposal';
+    end if;
+    return jsonb_build_object('proposal_id', v_existing.id, 'operation', v_existing.operation,
+      'status', v_existing.status, 'expires_at', v_existing.expires_at, 'duplicate', true);
+  end if;
+  return jsonb_build_object('proposal_id', v_proposal_id, 'operation', p_operation,
+    'status', 'pending', 'expires_at', v_expires_at, 'duplicate', false);
+end;
+$$;
+revoke all on function private.dashpie_create_task_proposal(text, text, integer, jsonb, text) from public, anon;
+grant execute on function private.dashpie_create_task_proposal(text, text, integer, jsonb, text) to authenticated;
+
+create or replace function public.dashpie_create_task_proposal(
+  p_operation text, p_entity_id text, p_base_version integer, p_payload jsonb, p_request_key text
+)
+returns jsonb language sql security invoker set search_path = ''
+as $$ select private.dashpie_create_task_proposal(p_operation, p_entity_id, p_base_version, p_payload, p_request_key); $$;
+revoke all on function public.dashpie_create_task_proposal(text, text, integer, jsonb, text) from public, anon;
+grant execute on function public.dashpie_create_task_proposal(text, text, integer, jsonb, text) to authenticated;
+ then
         raise exception using errcode = '22023', message = 'Invalid task due date';
       end if;
 
