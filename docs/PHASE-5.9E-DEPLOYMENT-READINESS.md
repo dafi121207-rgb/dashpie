@@ -1,0 +1,178 @@
+# Phase 5.9E — Deployment readiness and live-acceptance preflight
+
+**Status:** preparation-only. This document and its review PR do not deploy code, apply hosted migrations, change OAuth settings, create/enable a write grant, or mutate production data.  
+**Snapshot date:** 2027-01-01 (Asia/Jakarta). Recheck every live/control-plane item immediately before a separately authorized rollout.
+
+## 1. Verified repository and CI state
+
+The release work is stacked and must be accepted in dependency order:
+
+| PR | Phase | Current state | Head commit | CI result |
+| --- | --- | --- | --- | --- |
+| [#39](https://github.com/dafi121207-rgb/dashpie/pull/39) | 5.9B — pending task proposals | Merged into `main` | `88b5f26aea55` | 5/5 workflows successful |
+| [#40](https://github.com/dafi121207-rgb/dashpie/pull/40) | 5.9C — in-app owner review | Merged into `main` | `8c3c7a154c46` | 4/4 workflows successful |
+| [#41](https://github.com/dafi121207-rgb/dashpie/pull/41) | 5.9D — security/concurrency acceptance | Merged into `main` | `da1b82a8c6fc` | 4/4 workflows successful on PR head |
+| [#42](https://github.com/dafi121207-rgb/dashpie/pull/42) | 5.9E — deployment readiness preflight | Open, Draft; docs-only | Current PR head | 3/3 workflows successful on prior head; latest docs-only refresh awaits CI |
+The successful workflow sets cover the PWA typecheck/tests/build, fresh local Supabase migration replay and SQL acceptance, Android debug APK build, and Windows installer build/smoke workflow. On the current PR #41 head, the database job ran the security acceptance SQL and three-session concurrency test successfully; the race returned one applied decision and one idempotent duplicate, with exactly one task, sync event, and approval audit event. PR #39 also ran the MCP Edge Function checks.
+
+These are CI results for the listed commits, not proof of physical-device live acceptance or hosted database changes. PRs #39, #40, and #41 are merged into `main` in dependency order. PR #41's squash-merge commit is `8a231f9ef1415c517a7e93b24a028b628378d707`.
+
+The merge push triggered five additional `main` workflows: CI #181, Supabase Database Baseline #66, GitHub Pages #48, Windows Desktop Build #109, and Android Build #107. All five completed successfully. Pages #48 included both successful `build` and `deploy` jobs. These workflow results validate the merged source/build pipeline; they do not apply hosted migrations or deploy the Supabase Edge Function.
+
+PR #42 is the only remaining review item for this documentation phase. It is open, Draft, based on `main`, and limited to the two documentation files in this PR. Keep it Draft until the owner reviews it; do not infer merge authorization from CI success.
+
+## 2. Deployment surfaces and automatic behavior
+
+### GitHub Pages (PWA)
+
+`.github/workflows/pages.yml` is triggered by **every push to `main`** and contains both a build job and a GitHub Pages deployment job.
+
+**Observed deployment after PR #40:** the squash-merge commit `6247a41e0179c469062fb91384e45fba27604590` triggered [Actions run #47](https://github.com/dafi121207-rgb/dashpie/actions/runs/53102030262). Its build and deploy jobs both succeeded. The deploy log explicitly records `preview: false`, reports the Pages deployment successful, and sets the environment URL to [https://dafi121207-rgb.github.io/dashpie/](https://dafi121207-rgb.github.io/dashpie/). This was a real Pages deployment, not only a build artifact or preview.
+
+**Latest deployment after PR #41:** the squash-merge commit `8a231f9ef1415c517a7e93b24a028b628378d707` triggered [Actions run #48](https://github.com/dafi121207-rgb/dashpie/actions/runs/53104498997) on 2027-01-01. Both `build` and `deploy` jobs completed successfully. The deploy log records `preview: false`, reports `Reported success!`, and evaluates the environment URL as [https://dafi121207-rgb.github.io/dashpie/](https://dafi121207-rgb.github.io/dashpie/). This confirms another real Pages deployment after the 5.9D merge.
+
+The deployment job uses the GitHub environment named `github-pages`. The integration cannot inspect environment protection settings directly. Run #47 completed without a visible approval wait, so a required-reviewer gate has **not been demonstrated** and must not be assumed.
+
+Before any future merge/push to `main`:
+
+- [ ] Inspect GitHub repository Settings → Environments → `github-pages`.
+- [ ] Confirm a required-reviewer / deployment approval gate exists. If not, establish a reliable manual release gate before further production-facing changes.
+- [ ] Confirm the deployed frontend's required RPCs exist in the hosted Supabase schema. The Pages workflow does not apply database migrations.
+- [ ] Perform an authenticated smoke test of the deployed PWA and verify proposal-review UI behavior only after the hosted schema state is known.
+
+**Important ordering risk:** PR #40 introduced the PWA proposal-review UI and Phase 5.9C RPC migration, and its merge triggered the first deployment above. PR #41 then triggered the latest successful Pages deployment. Neither Pages workflow applies hosted Supabase migrations. The live read-only migration-ledger and catalog checks in Section 3 were performed on 2027-01-01 and confirm the 5.9B/5.9C migrations, proposal tables, and proposal RPCs are absent. The deployed proposal-review UI is therefore ahead of its required backend schema; do not treat Pages success as proof that those RPC calls work.
+
+### Supabase database and Edge Function
+
+- `.github/workflows/supabase-db.yml` rebuilds a disposable local Supabase/Postgres database, replays migrations, and runs SQL acceptance tests. It does not apply migrations to the hosted project.
+- `.github/workflows/supabase-mcp.yml` runs the credential-free production endpoint preflight plus Deno format/guard/type checks. It does not deploy the Edge Function.
+- No automatic hosted database migration or Edge Function deployment is declared in these workflows. Those actions must remain deliberate, separately reviewed operations.
+
+Do not treat a green workflow as a production deployment.
+
+## 3. Live production state — checked 2027-01-01
+
+The Supabase MCP read-only project lookup and catalog checks returned the following current state:
+
+- Project `dashpie` (`dbqobifiivrnumycfgqo`) is `ACTIVE_HEALTHY`, running PostgreSQL 17.12.
+- The remote migration ledger contains ten entries. Its latest version is `20261231073247` (`dashpie_oauth_readonly_allowlist`).
+- The Phase 5.9B migration `20261231120000_dashpie_mcp_task_proposals.sql` and Phase 5.9C migration `20270101090000_dashpie_task_proposal_review.sql` are **not present** in the remote migration ledger.
+- Read-only catalog checks confirmed both `private.dashpie_oauth_write_clients` and `private.dashpie_task_proposals` do **not** exist. The expected proposal create/list/decision RPCs also do **not** exist.
+- Edge Function `dashpie-mcp` is ACTIVE v2. Its deployed source registers only six tools: `dashpie_status`, `dashpie_workspace_summary`, `dashpie_list_projects`, `dashpie_list_tasks`, `dashpie_list_notes`, and `dashpie_list_deadlines`. It contains no 5.9B proposal-create tool.
+- OAuth Server / DCR state was **not** queried live in this check. The last dated repository addendum (2026-12-31) records OAuth Server ON and DCR OFF; verify both directly in Supabase before rollout rather than treating that record as current.
+
+### Current split-deployment risk
+
+PR #40 merged and its Pages workflow deployed the PWA UI successfully (run #47; see Section 2). The live Supabase project, however, does not yet have the 5.9B/5.9C tables or RPCs, and the live Edge Function is still the read-only v2 source. Therefore the proposal-review UI is deployed ahead of its required backend schema. Any UI action that invokes the new proposal RPCs is expected to fail until the exact reviewed migrations are applied. The frontend service calls `dashpie_list_task_proposals` and `dashpie_decide_task_proposal`; the modal catches load/decision errors and renders them as an alert. The client service itself does not write to `public.tasks`; an approval can only proceed through the missing server RPC. This is a verified schema gap, not a verified end-to-end production failure; the live UI action itself has not been exercised.
+
+No hosted migration, Edge Function deployment, write-grant change, or production task write was performed during this read-only verification.
+
+
+## 4. Exact database changes in the release candidate
+
+Apply only the reviewed migration files from the accepted commit, in timestamp order:
+
+1. `20261231120000_dashpie_mcp_task_proposals.sql` — Phase 5.9B.
+2. `20270101090000_dashpie_task_proposal_review.sql` — Phase 5.9C.
+
+Phase 5.9B adds private tables `private.dashpie_oauth_write_clients` and `private.dashpie_task_proposals`, a narrow proposal-creation RPC, and a separate server-managed grant check. The grant table is intended to be empty by default; its `enabled` column defaults to false. Its RLS is enabled and forced, with no direct API-role table privileges. Proposal creation records a request only; it does not mutate `public.tasks`.
+
+Phase 5.9C adds the proposal result-task reference and owner-session-only list/decision RPCs. Approval requires the configured owner session without an OAuth `client_id`, an active registered Dashpie device, an unexpired intact proposal, a current task version, and a still-valid project association. The canonical sync mutation path is used for the approved task change.
+
+Before applying either migration to a hosted database:
+
+- [ ] Confirm the exact files and SHA/version from the reviewed, merged source; do not apply hand-edited SQL.
+- [ ] Run `supabase migration list --remote` and inspect the actual remote ledger. Resolve any missing, duplicate, or divergent migration history before proceeding.
+- [ ] Confirm neither migration is already applied.
+- [ ] Rehearse both migrations from a fresh local database and run the complete SQL acceptance suite.
+- [ ] Review the resulting schema, function ownership/search paths, grants, RLS/FORCE RLS, and data impact.
+- [ ] Obtain explicit production-apply authorization.
+
+No hosted migration was run by this preflight.
+
+## 5. Backup and recovery gate
+
+The Phase 5.6 record documents a PostgreSQL 17.12 logical dump and a successful isolated PostgreSQL restore rehearsal. It explicitly excludes the unavailable Supabase Vault extension and does not establish restoration of Storage object bytes, every Auth/Storage customization, project Auth settings, Edge Function settings, or secrets. That rehearsal is useful evidence, but it is **not** a full-project Supabase recovery proof.
+
+The Phase 5.5 record also identifies the project's Free Plan backup limitation. Recheck the current plan and backup capabilities; do not assume scheduled daily backups or an automatic point-in-time restore.
+
+Before production DDL:
+
+- [ ] Create a fresh encrypted, off-repository PostgreSQL backup (roles, schema, data, and migration history separately where required).
+- [ ] Record the timestamp, tool versions, file inventory, SHA-256 hashes, and off-site location without putting backup contents or credentials in GitHub.
+- [ ] Inventory and separately protect the recovery material not covered by the SQL dump: Vault secrets, Storage object bytes and metadata, Auth configuration/provider settings, Edge Function configuration/secrets, and any relevant project-level settings. Store secret values only in the approved secret manager; never paste them into this document, chat, PRs, or logs.
+- [ ] Perform a restore rehearsal against an isolated compatible Supabase/Postgres environment and document which services were actually restored and tested.
+- [ ] Obtain explicit acceptance of any remaining recovery gaps before the migration authorization gate is considered satisfied.
+
+A successful `pg_restore` alone is not sufficient to close this gate.
+
+## 6. Controlled release sequence
+
+The implementation prerequisites PRs #39–#41 have already been merged into `main`. The remaining preparation and production rollout steps are still gated:
+
+1. Revalidate the live repository state before any further merge: PR #39, #40, and #41 are merged; PR #41's squash-merge commit is `8a231f9ef1415c517a7e93b24a028b628378d707`. The post-merge push triggered five successful workflows, including Pages run #48. PR #42 remains an open Draft, based on `main`, with exactly two documentation files in its diff.
+2. Keep PR #42 Draft while reviewing its documentation. Merging this PR is a separate repository action and requires the owner's explicit approval; do not merge it automatically because CI is green.
+3. The PWA is already deployed at [https://dafi121207-rgb.github.io/dashpie/](https://dafi121207-rgb.github.io/dashpie/) from Pages run #48. Verify the `github-pages` environment's required reviewers directly in repository Settings → Environments → `github-pages`. Run #48 completed without a visible approval wait, so a required-reviewer gate has not been demonstrated. The integration cannot inspect that setting with its current repository permissions.
+4. Complete a fresh encrypted, off-repository backup and inventory the recovery material not included in the previous PostgreSQL dump. Perform an isolated restore rehearsal and explicitly accept any remaining recovery gaps before hosted DDL.
+5. Recheck the actual Supabase project plan, remote migration ledger, catalog, OAuth Server setting, DCR setting, and current deployed Edge Function immediately before rollout. The verified snapshot in Section 3 records the 5.9B/5.9C schema as absent and `dashpie-mcp` as read-only v2; OAuth Server/DCR were not queried live in that check.
+6. Obtain a separate explicit production-apply authorization. Only then may the exact reviewed 5.9B and 5.9C migrations be applied in timestamp order through the approved Supabase release procedure. Verify the remote ledger, catalog, ownership, RLS/FORCE RLS, and grants afterward.
+7. Keep the write-client grant empty/disabled. Verify zero enabled rows. Do not seed or enable a real write client as part of deployment.
+8. Obtain separate Edge Function deployment authorization after its database dependencies exist. Deploy only the reviewed source and verify the deployed version/tool list. Preserve current OAuth configuration; do not alter OAuth Server, DCR, signing keys, or unrelated Auth settings without separate approval.
+9. After the hosted schema and Edge Function are correctly deployed, run authenticated negative-by-default smoke tests. A positive production task-write test or temporary enabled grant requires a separate explicit authorization and synthetic test record.
+
+Do not apply migrations or deploy the Edge Function as part of a PR merge. Production operations are separate actions requiring their own explicit approval. Never treat green CI or a Pages deployment as evidence of a hosted schema change or successful proposal write.
+
+## 7. Live acceptance matrix
+
+Use synthetic, disposable records only. Do not use real notes or sensitive workspace content as test fixtures.
+
+| Area | Acceptance evidence required |
+| --- | --- |
+| MCP anonymous boundary | Metadata/challenge behaves as documented; anonymous `initialize` and `tools/list` remain unauthorized. |
+| Existing read-only client | Existing read-only scope remains read-only; no implicit write permission is inherited. |
+| Write-grant default deny | With no enabled write-grant row, proposal creation fails closed and creates no proposal or task. |
+| Owner review boundary | An OAuth/MCP token cannot list or decide proposals; a direct owner session can review only the owner's proposals. |
+| Proposal lifecycle | Synthetic create/update proposals display exact operation and values; rejection, expiry, version conflict, unavailable project, replay, and payload-integrity behavior match the SQL tests. |
+| Approval path | Only after separate live-test authorization: owner explicitly approves a synthetic proposal from an active device; exactly one task mutation, sync event, and audit outcome appear. |
+| Device and sync behavior | Revoked devices cannot approve; PWA, Windows, and Android retain normal login, offline CRUD, reconnect, and cross-device convergence. |
+| Privacy | Audit metadata contains no access/refresh tokens, JWTs, or raw proposal payloads. |
+| Revocation / kill switch | Disable the exact write-client grant, verify new proposal creation is denied, and reject any remaining pending proposals from that client in the owner UI. Verify the audit trail. |
+| Regression | Existing read-only MCP and owner app workflows continue to pass after deployment. |
+
+### Important kill-switch semantics
+
+The Phase 5.9C decision function checks the direct owner session and proposal integrity/state; it does **not** re-check whether the originating OAuth write-client grant is still enabled. Therefore disabling a grant prevents new proposals, but does not by itself invalidate proposals already pending.
+
+During emergency disablement, immediately disable the exact client grant and reject that client's outstanding pending proposals in the owner UI. Do not assume the grant toggle alone cancels pending approvals. Keep the grant disabled afterward. A future change to make revocation expire outstanding proposals atomically would require its own reviewed implementation and tests.
+
+A positive production write test and enabling a real client grant are separate production authorization decisions. They are not authorized by this preparation document.
+
+## 8. Rollback and incident handling
+
+- Stop new proposal creation by disabling the exact write-client grant; verify new calls fail closed.
+- Reject outstanding pending proposals from that client through the owner UI so none can later be approved accidentally.
+- Keep the grant disabled and preserve audit events for investigation.
+- If the PWA review screen fails, use the Pages environment/release controls to stop or revert the frontend deployment; do not delete task or sync data to repair a UI issue.
+- If a database verification fails, stop subsequent deployment steps. Compare migration history and catalog state before deciding on a rollback.
+- Prefer a narrow, reviewed rollback of only the new 5.9B/5.9C objects when safe and when no proposal data must be retained. Do not use `CASCADE`, edit migration history blindly, or restore an older full database as the first response.
+- If proposals or audit records have been created, preserve the evidence and decide explicitly whether to retain/export it before removing the private proposal objects.
+- A full restore is disaster recovery, not the routine rollback for an additive migration; it can discard legitimate writes after the recovery point.
+
+No rollback SQL is pre-approved by this document. Review the exact dependency order and current catalog before any rollback operation.
+
+## 9. Exit criteria
+
+Phase 5.9E preparation is ready for review when this document is reviewed alongside PRs #39–#41. The phase is **not** complete for production until all of these are recorded:
+
+- [x] Implementation PRs #39, #40, and #41 are merged into `main` in dependency order; PR #42 remains Draft and is not approved for merge.
+- [ ] GitHub Pages deployment protection/order is verified.
+- [ ] Current Supabase configuration and remote migration ledger are captured.
+- [ ] Fresh backup, hashes, and restore rehearsal are complete with recovery limitations accepted.
+- [ ] Both reviewed migrations are applied and catalog/grants are verified.
+- [ ] Edge Function and PWA deployments are verified in the correct order.
+- [ ] Write grants remain empty/disabled by default; OAuth Server and DCR are re-verified directly and their approved settings are preserved.
+- [ ] Negative live acceptance, owner review boundary, and normal app regression tests pass.
+- [ ] Any positive live write acceptance has its own explicit authorization and synthetic test record.
+- [ ] Disable/reject-pending kill-switch behavior is demonstrated and documented.
+
+**Release boundary:** this phase does not authorize merging PRs, hosted migrations, Edge Function deployment, GitHub Pages release, OAuth setting changes, grant insertion/enabling, or real task writes. Each production action requires explicit owner approval at the time it is to be performed.
