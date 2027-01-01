@@ -134,7 +134,7 @@ jobs:
           run_sql psql "$admin_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/roles.sql"
           run_sql env PGPASSWORD=postgres createdb -h 127.0.0.1 -p 54322 -U postgres dashpie_restore
           run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/schema.sql"
-          run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/data.sql"
+          run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -c "SET session_replication_role = replica" -f "$work_dir/data.sql"
           run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/migration-history-schema.sql"
           run_sql psql "$restore_url" -q -v ON_ERROR_STOP=1 -f "$work_dir/migration-history-data.sql"
           table_count="$(psql "$restore_url" -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('public','private');")"
@@ -143,6 +143,7 @@ jobs:
           [[ "$migration_count" =~ ^[0-9]+$ && "$migration_count" -gt 0 ]] || { echo "Restored migration history is empty."; exit 1; }
           echo "Restore completed. Application tables: $table_count; migration records: $migration_count."
           echo "No restored database contents were printed or uploaded."
+          echo "Referential triggers were disabled for data load because Auth/Storage records are outside this SQL archive; cross-service referential integrity is not certified."
 
       - name: Remove decrypted backup and stop disposable database
         if: always()
