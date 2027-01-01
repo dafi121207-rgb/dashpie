@@ -113,12 +113,21 @@ export function TaskProposalsModal({
           </div>
         </div>
 
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {error && (/could not find the function|schema cache|PGRST202/i.test(error) ? (
+          <div className="proposal-backend-unavailable" role="status">
+            <AlertTriangle size={19} aria-hidden="true" />
+            <div>
+              <strong>Backend proposal belum diaktifkan</strong>
+              <p>Antarmuka peninjauan sudah tersedia, tetapi fungsi database MCP belum terpasang pada project Supabase. Proposal tidak dapat dimuat dan tidak ada task yang diubah.</p>
+              <small>Aktivasi backend memerlukan rollout database terpisah setelah pemeriksaan backup, migrasi, dan keamanan selesai.</small>
+            </div>
+          </div>
+        ) : <p className="form-error" role="alert">{error}</p>)}
         {notice && <p className="form-success" role="status"><CheckCircle2 size={15} /> {notice}</p>}
 
         {loading ? (
           <p className="muted-text"><RefreshCw size={14} className="auth-spin" /> Memuat proposal…</p>
-        ) : (
+        ) : error && /could not find the function|schema cache|PGRST202/i.test(error) ? null : (
           <>
             <section className="proposal-section" aria-labelledby="pending-proposals-heading">
               <div className="proposal-section-heading">
