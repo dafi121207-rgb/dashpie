@@ -2863,6 +2863,7 @@ body:has(.oauth-screen) .auth-session-bar { display: none; }
 .rail-primary { gap: 4px; }
 
 .rail-item {
+  position: relative;
   width: 100%;
   min-width: 0;
   min-height: 44px;
