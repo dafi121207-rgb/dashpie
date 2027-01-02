@@ -83,7 +83,7 @@ This addendum supersedes earlier statements in this snapshot that described prod
 - **Health advisor:** no warning findings were returned in this audit.
 - Private schema tables with RLS enabled and no client-facing policies are intentional: they are private control/ledger tables and remain inaccessible to API roles.
 
-The MCP project-write phase is complete for the tested OpenBot client, but the overall Dashpie finalization status remains **In Progress**, not 100%, because recovery and other operational gates remain unresolved.
+Historical snapshot at the time of the OpenBot addendum: the overall finalization status was still **In Progress** under the broader operational checklist. This statement is superseded by the owner-approved functional-scope decision at the end of this document.
 
 
 ## Superseding functional-scope decision — 2027-01-02
