@@ -52,3 +52,24 @@ export function limitText(value: unknown, maxLength: number): string {
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
     .slice(0, maxLength);
 }
+
+export async function getMcpDeviceId(clientId: string): Promise<string> {
+  if (
+    typeof clientId !== "string" ||
+    clientId.length === 0 ||
+    clientId.length > MAX_CLIENT_ID_LENGTH
+  ) {
+    throw new Error("Invalid OAuth client id.");
+  }
+
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(clientId),
+  );
+  const hex = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+
+  // Stable per OAuth client so Dashpie can revoke this MCP device independently.
+  return "mcp-" + hex.slice(0, 48);
+}
