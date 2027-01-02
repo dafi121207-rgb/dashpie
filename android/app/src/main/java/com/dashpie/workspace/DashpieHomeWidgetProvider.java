@@ -7,10 +7,27 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.widget.RemoteViews;
 
 public class DashpieHomeWidgetProvider extends AppWidgetProvider {
     public static final String PREFERENCES_NAME = "dashpie_home_screen_widget";
+
+    private PendingIntent routeIntent(Context context, String route) {
+        Intent intent = new Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("com.dashpie.workspace://widget/" + route),
+            context,
+            MainActivity.class
+        );
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(
+            context,
+            route.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+    }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] appWidgetIds) {
@@ -19,20 +36,17 @@ public class DashpieHomeWidgetProvider extends AppWidgetProvider {
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_dashpie);
             views.setTextViewText(R.id.widget_open_tasks, String.valueOf(preferences.getInt("openTasks", 0)));
             views.setTextViewText(R.id.widget_active_projects, String.valueOf(preferences.getInt("activeProjects", 0)));
+
             String title = preferences.getString("nextTaskTitle", "Open Dashpie to sync your workspace");
             String dueDate = preferences.getString("nextTaskDueDate", "");
             views.setTextViewText(R.id.widget_next_task, title == null ? "Open Dashpie to sync your workspace" : title);
-            views.setTextViewText(R.id.widget_next_due, dueDate == null || dueDate.isEmpty() ? "No due date" : dueDate);
+            views.setTextViewText(R.id.widget_next_due, dueDate == null || dueDate.isEmpty() ? "No upcoming due date" : dueDate);
 
-            Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
-            if (launchIntent != null) {
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                PendingIntent pendingIntent = PendingIntent.getActivity(
-                    context, 0, launchIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                );
-                views.setOnClickPendingIntent(R.id.widget_root, pendingIntent);
-            }
+            views.setOnClickPendingIntent(R.id.widget_root, routeIntent(context, "dashboard"));
+            views.setOnClickPendingIntent(R.id.widget_open_tasks, routeIntent(context, "tasks"));
+            views.setOnClickPendingIntent(R.id.widget_tasks_action, routeIntent(context, "tasks"));
+            views.setOnClickPendingIntent(R.id.widget_next_task, routeIntent(context, "deadlines"));
+            views.setOnClickPendingIntent(R.id.widget_deadlines_action, routeIntent(context, "deadlines"));
             manager.updateAppWidget(appWidgetId, views);
         }
     }
