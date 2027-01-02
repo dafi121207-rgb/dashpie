@@ -230,6 +230,7 @@ begin
     '{"name":"Approved project proposal","description":"Owner review required","status":"Planning","priority":"High"}'::jsonb,
     'v030-project-proposal-01'
   );
+  perform set_config('dashpie_test.project_create_id',proposal_create->>'proposal_id',true);
   proposal_create_retry := public.dashpie_create_project_proposal(
     'project.create',null,0,
     '{"name":"Approved project proposal","description":"Owner review required","status":"Planning","priority":"High"}'::jsonb,
@@ -246,6 +247,7 @@ begin
     '{"description":"Approved update proposal","priority":"Low"}'::jsonb,
     'v030-project-proposal-02'
   );
+  perform set_config('dashpie_test.project_update_id',proposal_update->>'proposal_id',true);
   if proposal_update->>'status' is distinct from 'pending' then
     raise exception 'project update proposal was not queued: %',proposal_update;
   end if;
@@ -255,11 +257,13 @@ begin
     '{"name":"Rejected project proposal"}'::jsonb,
     'v030-project-proposal-03'
   );
+  perform set_config('dashpie_test.project_reject_id',proposal_reject->>'proposal_id',true);
   proposal_expire := public.dashpie_create_project_proposal(
     'project.create',null,0,
     '{"name":"Expired project proposal"}'::jsonb,
     'v030-project-proposal-04'
   );
+  perform set_config('dashpie_test.project_expire_id',proposal_expire->>'proposal_id',true);
 
   denied := false;
   begin
@@ -302,13 +306,13 @@ begin
   if not exists(
     select 1 from jsonb_array_elements(listed->'proposals') as q(proposal)
     where q.proposal->>'status'='expired'
-      and q.proposal->>'id'=(select id::text from private.dashpie_project_proposals where request_key='v030-project-proposal-04')
+      and q.proposal->>'id'=current_setting('dashpie_test.project_expire_id')
   ) then
     raise exception 'owner list did not expire the stale project proposal';
   end if;
 
   approved_create := public.dashpie_decide_project_proposal(
-    (select id from private.dashpie_project_proposals where request_key='v030-project-proposal-01'),
+    current_setting('dashpie_test.project_create_id')::uuid,
     'approve','v030-project-owner-device'
   );
   if approved_create->>'status' is distinct from 'applied'
@@ -318,7 +322,7 @@ begin
   created_id := approved_create->>'entity_id';
 
   approved_create_retry := public.dashpie_decide_project_proposal(
-    (select id from private.dashpie_project_proposals where request_key='v030-project-proposal-01'),
+    current_setting('dashpie_test.project_create_id')::uuid,
     'approve','v030-project-owner-device'
   );
   if approved_create_retry->>'status' is distinct from 'applied'
@@ -328,16 +332,16 @@ begin
   end if;
 
   approved_update := public.dashpie_decide_project_proposal(
-    (select id from private.dashpie_project_proposals where request_key='v030-project-proposal-02'),
+    current_setting('dashpie_test.project_update_id')::uuid,
     'approve','v030-project-owner-device'
   );
   if approved_update->>'status' is distinct from 'applied'
-     or approved_update->>'entity_id' is distinct from (select entity_id from private.dashpie_project_proposals where request_key='v030-project-proposal-02') then
+     or approved_update->>'entity_id' is distinct from 'v030-project-update-target' then
     raise exception 'project update proposal approval failed: %',approved_update;
   end if;
 
   rejected := public.dashpie_decide_project_proposal(
-    (select id from private.dashpie_project_proposals where request_key='v030-project-proposal-03'),
+    current_setting('dashpie_test.project_reject_id')::uuid,
     'reject','v030-project-owner-device'
   );
   if rejected->>'status' is distinct from 'rejected' then
@@ -356,7 +360,7 @@ begin
   denied := false;
   begin
     perform public.dashpie_decide_project_proposal(
-      (select id from private.dashpie_project_proposals where request_key='v030-project-proposal-03'),
+      current_setting('dashpie_test.project_reject_id')::uuid,
       'approve','v030-project-owner-device'
     );
   exception when insufficient_privilege then denied := true; end;
