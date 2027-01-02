@@ -44,6 +44,7 @@ public class DashpieHomeWidgetProvider extends AppWidgetProvider {
 
             views.setOnClickPendingIntent(R.id.widget_root, routeIntent(context, "dashboard"));
             views.setOnClickPendingIntent(R.id.widget_open_tasks, routeIntent(context, "tasks"));
+            views.setOnClickPendingIntent(R.id.widget_active_projects, routeIntent(context, "projects"));
             views.setOnClickPendingIntent(R.id.widget_tasks_action, routeIntent(context, "tasks"));
             views.setOnClickPendingIntent(R.id.widget_next_task, routeIntent(context, "deadlines"));
             views.setOnClickPendingIntent(R.id.widget_deadlines_action, routeIntent(context, "deadlines"));
