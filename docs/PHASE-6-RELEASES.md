@@ -53,3 +53,21 @@ These normal main-branch checks do not exercise the tag-triggered release workfl
 PR #50 (merge commit `eecf415acfa7811bae53eee556b6e9dbcd798132`) and PR #51 (merge commit `5eef9f9fa3ea0659507a76ca536dab9c823252f4`) completed the subsequent documentation reconciliations. PR #51's post-merge main-branch workflows all completed successfully on 2027-01-01: CI verify run `53126036652`, GitHub Pages build/deploy run `53126036664`, Android Build run `53126036673`, and Windows Desktop Build run `53126036675`. These results confirm the ordinary main-branch build/deployment pipeline remains green; they do not satisfy the separate tagged-release or physical Windows acceptance gates above.
 
 PR #54's post-merge main-branch workflows also completed successfully on 2027-01-01: CI run `53129463000`, GitHub Pages run `53129463038`, Android Build run `53129463108`, and Windows Desktop Build run `53129463112`. This is a successful main-branch regression check, not a tagged release; the exact-version approval, tagged workflow, published asset checksum verification, and physical Windows acceptance gates remain unchanged.
+
+
+## 2027-01-02 current status reconciliation
+
+PR #68 (merge commit `18ebe1b2142a6886e4de1f5c542d0d9685a006d4`) corrected the isolated restore workflow. The merge push then completed all normal main-branch checks successfully:
+
+- CI / verify: run [53248797923](https://github.com/dafi121207-rgb/dashpie/actions/runs/53248797923) — success.
+- GitHub Pages build and deploy: run [53248797900](https://github.com/dafi121207-rgb/dashpie/actions/runs/53248797900) — build and deploy success.
+- Android debug build: run [53248797949](https://github.com/dafi121207-rgb/dashpie/actions/runs/53248797949) — success; temporary artifact `dashpie-android-debug` (artifact `18445183617`).
+- Windows desktop installer: run [53248797981](https://github.com/dafi121207-rgb/dashpie/actions/runs/53248797981) — success, including installer verification and automated silent install/launch/uninstall; temporary artifact `dashpie-windows-nsis` (artifact `18446210563`).
+
+These are successful main-branch builds and a Pages deployment, not a tagged public release. The Android/Windows Actions artifacts are temporary CI outputs and are not substitutes for official versioned release assets. The CI distribution artifact expires 2027-01-09; Android and Windows build artifacts expire 2027-01-16 (UTC timestamps are recorded in Actions).
+
+The owner has confirmed physical Windows acceptance (tray, notifications, offline/reconnect, autostart and sync) and Android/PWA acceptance. The remaining Phase 6 release steps are limited to approval of the exact public version tag, the tagged workflow run, validation of the signed release APK and unsigned Windows EXE from that tag, and download/checksum verification of the published assets. The Windows installer remains unsigned; do not describe it as Authenticode-signed.
+
+The encrypted restore rehearsal was explicitly deferred for the current application-release path after repeated failures. Runs [53236013898](https://github.com/dafi121207-rgb/dashpie/actions/runs/53236013898) and [53246882493](https://github.com/dafi121207-rgb/dashpie/actions/runs/53246882493) did not complete a successful database restore. PR #68 repairs the workflow implementation, but no post-merge restore rehearsal has been completed. This deferral is **not** evidence of recoverability and does not close the separate Phase 5.9E recovery gate for future production DDL or write activation.
+
+No version tag or GitHub Release has been created. Pushing a matching `vX.Y.Z` tag automatically triggers public release publication, so the exact tag still requires explicit owner approval.

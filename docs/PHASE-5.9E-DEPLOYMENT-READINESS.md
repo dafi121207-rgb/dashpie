@@ -250,3 +250,41 @@ The follow-up hardening change in this PR:
 The previously generated artifact from run `53160000659` is still the earlier format: encrypted AES-CBC plus an unkeyed SHA-256 checksum, without migration-history exports or HMAC. It remains useful as an encrypted fallback until its expiry, but it must not be described as the final hardened backup. After this PR is accepted, dispatch the updated backup workflow and download all three artifacts (`.enc`, `.enc.hmac`, and `.enc.sha256`) before relying on it.
 
 **Scope limitation remains:** neither the old nor the updated SQL archive contains Storage object bytes, Supabase Auth/provider settings, Vault contents, Edge Function source/secrets/runtime settings, or GitHub secrets/settings. Keep those recovery surfaces inventoried and protected separately. This workflow change does not deploy hosted migrations, change OAuth/DCR, enable a write grant, or mutate workspace data.
+
+
+## 15. Current status reconciliation — 2027-01-02
+
+This addendum supersedes older operational snapshots where they conflict with the dated facts below. It does not authorize production changes.
+
+### Repository and backup pipeline
+
+- PR #67 merged as `970db3e36ba906c10faa8280efbe4695dd8dacdc`, fixing SHA-256 verification so it compares the downloaded encrypted file bytes rather than relying on a runner-specific absolute path in the sidecar.
+- PR #68 merged as `18ebe1b2142a6886e4de1f5c542d0d9685a006d4`, fixing the isolated restore workflow's database target, preserving pre-seeded Supabase roles, and setting `session_replication_role=replica` for each data-load process via `PGOPTIONS`.
+- After PR #68 merged, main-branch CI, Android Build, Windows Desktop Build, and GitHub Pages build/deploy all passed: runs `53248797923`, `53248797949`, `53248797981`, and `53248797900`.
+- The hardened encrypted backup is run `53211765801`; it contains roles, application schema/data, migration-history schema/data, a manifest, an HMAC-SHA256 sidecar, and a SHA-256 sidecar. The owner confirmed downloading the artifact. GitHub's seven-day artifact retention expires at `2027-01-08T22:50:11Z`.
+- Scope remains limited to PostgreSQL logical backup material. It is not a full Supabase project backup: Storage object bytes/bucket configuration, Auth provider/project settings, Vault contents, Edge Function source/secrets/runtime settings, and GitHub settings/secrets are excluded.
+
+### Restore rehearsal disposition
+
+The first portable-checksum attempt (run `53246882493`) passed artifact download, SHA-256/HMAC verification, decryption, archive inventory validation, local Supabase startup, and cleanup, but failed during SQL restore. PR #68 repaired the identified restore-flow defects and passed normal CI. No post-merge restore rehearsal has been run.
+
+The owner explicitly chose to defer further restore rehearsal attempts for the current application-release path to avoid repeated time spent on a non-essential gate. Treat the rehearsal as **deferred / not passed**. Do not automatically re-run it as routine release work. Reopen it only before a future production database change that relies on this recovery evidence, or when the owner explicitly asks to resume recovery validation.
+
+This deferral does not establish that the backup can be restored. The SQL backup integrity checks and successful decryption are useful evidence, but they are not a successful restore. The recovery gate remains open for production DDL, proposal backend activation, and any operation that materially increases production recovery risk.
+
+### Latest read-only production recheck
+
+As of 2027-01-02:
+
+- Supabase project `dbqobifiivrnumycfgqo` is `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- The remote migration ledger has ten entries; latest is `20261231073247` (`dashpie_oauth_readonly_allowlist`).
+- Read-only catalog verification found zero of the Phase 5.9B/5.9C proposal tables and zero of the expected proposal RPCs.
+- Edge Function `dashpie-mcp` remains ACTIVE v2, with the six documented read-only tools only.
+- No hosted migration, Edge Function deployment, OAuth/DCR setting change, write-grant change, or positive production task write was performed.
+
+### Disposition
+
+- Phase 6 application builds and Pages deployment are green on the current main commit.
+- Public installer release remains gated by explicit approval of the exact version tag and tagged-release artifact verification (see `docs/PHASE-6-RELEASES.md`).
+- Phase 5.9B/5.9C remain unactivated in production. Keep the write-client grant disabled/empty.
+- Do not treat the deferred restore rehearsal as completed. Keep all production rollout gates and separate approval requirements intact.

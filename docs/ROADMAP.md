@@ -108,7 +108,8 @@ Phase 5.8/5.9 release gate: preserve the existing OAuth Server configuration, ke
 - [x] Keep Android signing material in GitHub Actions secrets and remove the temporary runner keystore after the build.
 - [x] Automate GitHub Release notes, platform asset upload, and SHA-256 checksums.
 - [ ] Push an intentionally approved version tag and verify both platform jobs plus the published release assets. PR #50 (`eecf415`) is merged; its post-merge CI verification, GitHub Pages build/deploy, Android debug build, and Windows installer build all completed successfully (runs `53124724324`, `53124724351`, `53124724415`, `53124724420`). These are main-branch build/deploy checks, not a tagged public release. PR #51 (`5eef9f9`) then reconciled the roadmap; all four post-merge workflows passed (CI `53126036652`, Pages `53126036664`, Android `53126036673`, Windows `53126036675`). PR #52 (`3f8f97d`) recorded those results in `docs/PHASE-6-RELEASES.md` and is merged; its PR-head CI, Android, and Windows checks all passed. No version tag or public release has been created.
-- [ ] Download the release EXE/APK and verify `SHA256SUMS.txt`; Android/PWA application validation is owner-confirmed complete, while the tagged release APK artifact still needs checksum/download verification and the Windows installer needs physical-device acceptance.
+- [x] Complete physical Windows application acceptance (owner-confirmed 2027-01-01: tray, notifications, offline/reconnect, autostart and sync). The tagged Windows installer still needs release-artifact checksum verification; it remains unsigned.
+- [ ] Download the tagged release EXE/APK and verify `SHA256SUMS.txt` after an approved version tag has produced the public release.
 - [x] Add end-user installation instructions for Windows EXE, Android APK, and browser-installed PWA, including checksum, unsigned-installer, data-backup, and troubleshooting guidance (see `docs/INSTALLATION.md`). Windows installer remains unsigned until Authenticode signing is configured.
 
 **Gate:** one approved version tag produces verified downloadable Windows and Android installers, with checksums and accurate signing disclosures. See `docs/PHASE-6-RELEASES.md`.
@@ -121,3 +122,12 @@ Phase 5.8/5.9 release gate: preserve the existing OAuth Server configuration, ke
 - Optional store package: `Dashpie-vX.Y.Z.aab`.
 
 GitHub Releases are for downloadable installers; GitHub Actions artifacts are temporary build/test outputs; GitHub Packages is not the destination for APK/MSI/EXE files.
+
+
+## Current execution snapshot — 2027-01-02
+
+- PR #68 is merged to `main` as `18ebe1b2142a6886e4de1f5c542d0d9685a006d4`. Post-merge CI, Android Build, Windows Desktop Build, and GitHub Pages build/deploy all passed (runs `53248797923`, `53248797949`, `53248797981`, `53248797900`).
+- The repository audit found no pre-existing open pull requests or open issues before this status-reconciliation PR was opened.
+- Phase 6 public release is not yet published. The remaining release actions are explicit approval of an exact `vX.Y.Z` tag, tagged release workflow validation, and published asset checksum verification. A matching tag triggers public release publication.
+- The repeated isolated database restore rehearsal is deferred by owner decision for the current application-release path. It is not marked passed and remains a separate recovery prerequisite before future production DDL or write-backend activation. See `docs/PHASE-5.9E-DEPLOYMENT-READINESS.md`.
+- Production Phase 5.9B/5.9C schema and RPCs remain absent; `dashpie-mcp` remains read-only v2. Keep production write grants disabled/empty and retain separate approvals for migrations, Edge Function deployment, OAuth/DCR changes, and positive task writes.
