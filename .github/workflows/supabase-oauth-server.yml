@@ -1,0 +1,158 @@
+name: Configure Supabase OAuth Server for MCP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/supabase-oauth-server.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/supabase-oauth-server.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashpie-supabase-oauth-server
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate OAuth configuration workflow syntax
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Validate workflow structure and fixed project target
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet PyYAML
+          python3 - <<'PY'
+          import yaml
+          with open(".github/workflows/supabase-oauth-server.yml", encoding="utf-8") as handle:
+              workflow = yaml.load(handle, Loader=yaml.BaseLoader)
+          assert workflow["on"]["push"]["branches"] == ["main"]
+          assert workflow["jobs"]["configure"]["if"] == "github.event_name != 'pull_request'"
+          assert workflow["jobs"]["configure"]["env"]["SUPABASE_ACCESS_TOKEN"] == "${{ secrets.SUPABASE_ACCESS_TOKEN }}"
+          print("OAuth workflow YAML and safety gates are valid.")
+          PY
+
+  configure:
+    name: Enable OAuth 2.1 and MCP client registration
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_TELEMETRY_DISABLED: "1"
+      SUPABASE_NO_UPDATE_NOTIFIER: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: latest
+
+      - name: Verify Supabase Management API access
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN:-}" || {
+            echo "::error::Repository secret SUPABASE_ACCESS_TOKEN is not configured. No project settings were changed."
+            exit 1
+          }
+
+      - name: Prepare OAuth-only project configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp supabase/config.jsonc "$RUNNER_TEMP/dashpie-config.jsonc.original"
+          cat > supabase/config.jsonc <<'JSON'
+          {
+            "project_id": "dashpie",
+            "auth": {
+              "site_url": "https://dafi121207-rgb.github.io/dashpie",
+              "oauth_server": {
+                "enabled": true,
+                "authorization_url_path": "/oauth/consent",
+                "allow_dynamic_registration": true
+              }
+            }
+          }
+          JSON
+
+      - name: Review OAuth-only configuration difference
+        run: supabase config diff --remote=dbqobifiivrnumycfgqo
+
+      - name: Enable OAuth 2.1 and Dynamic Client Registration
+        run: supabase config push --remote=dbqobifiivrnumycfgqo --yes
+
+      - name: Verify OAuth discovery and dynamic registration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import urllib.error
+          import urllib.request
+
+          base = "https://dbqobifiivrnumycfgqo.supabase.co"
+          candidates = [
+              base + "/.well-known/oauth-authorization-server/auth/v1",
+              base + "/auth/v1/.well-known/oauth-authorization-server",
+              base + "/auth/v1/.well-known/openid-configuration",
+          ]
+          metadata = None
+          used_url = None
+          for url in candidates:
+              try:
+                  request = urllib.request.Request(url, headers={"Accept": "application/json"})
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      candidate = json.load(response)
+                  if isinstance(candidate, dict) and candidate.get("authorization_endpoint") and candidate.get("token_endpoint"):
+                      metadata = candidate
+                      used_url = url
+                      break
+              except (urllib.error.URLError, TimeoutError, ValueError):
+                  continue
+
+          if metadata is None:
+              raise SystemExit("OAuth discovery endpoint did not return valid authorization/token metadata.")
+
+          required = ["authorization_endpoint", "token_endpoint", "jwks_uri"]
+          missing = [key for key in required if not metadata.get(key)]
+          if missing:
+              raise SystemExit("OAuth discovery metadata is missing required fields: " + ", ".join(missing))
+          if not metadata.get("registration_endpoint"):
+              raise SystemExit("Dynamic Client Registration is not advertised by the OAuth authorization server.")
+
+          print("[PASS] OAuth 2.1 discovery metadata is available.")
+          print("[PASS] Dynamic Client Registration endpoint is advertised.")
+          print("Discovery URL:", used_url)
+          print("Registration endpoint:", metadata["registration_endpoint"])
+          scopes = metadata.get("scopes_supported") or []
+          if "offline_access" in scopes:
+              print("[PASS] offline_access is advertised for refresh-token continuity.")
+          else:
+              print("[WARN] offline_access is not listed in scopes_supported; confirm refresh-token behavior during the first eligible ChatGPT OAuth connection.")
+          PY
+
+      - name: Restore repository development config
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/dashpie-config.jsonc.original" ]]; then
+            cp "$RUNNER_TEMP/dashpie-config.jsonc.original" supabase/config.jsonc
+          fi
