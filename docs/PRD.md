@@ -7,7 +7,7 @@
 
 Dashpie is a private, single-user, all-in-one workspace for one owner using their own Windows laptop and Android phone. It combines modular dashboards, projects, tasks, notes, agenda/deadlines, offline-first storage, and cloud sync across the owner's devices.
 
-ChatGPT integration is an optional external control surface: an authenticated custom MCP plugin can read and, with explicit permission, update the owner's Dashpie data. Dashpie must remain fully usable as a standalone app even if ChatGPT custom MCP is unavailable.
+Remote MCP integration is an optional external control surface: compatible AI clients can read and, after an owner enables that OAuth client, create/update selected Dashpie tasks. Dashpie must remain fully usable as a standalone app even when no AI client is connected.
 
 ## 2. Confirmed product decisions
 
@@ -18,7 +18,7 @@ ChatGPT integration is an optional external control surface: an authenticated cu
 | Owner model | One owner only; private personal use |
 | Devices | Windows laptop + Android phone; PWA remains useful for browser access |
 | Data | Offline-first local database + owner's cloud sync |
-| AI | ChatGPT only as an external MCP client; no separate LLM and no OpenAI API usage from the app |
+| AI | Any compatible remote MCP client (e.g. Claude, Gemini CLI, OpenBot, or ChatGPT where supported); no separate LLM and no provider API usage from the app |
 | Budget | Free-first; paid services only after explicit cost review |
 | Source of truth | This PRD and technical decisions in this repository |
 
@@ -26,9 +26,9 @@ ChatGPT integration is an optional external control surface: an authenticated cu
 
 - No public SaaS, subscriptions, billing, public sign-up, teams, collaboration, invitations, shared workspaces, RBAC for multiple users, or public widget marketplace.
 - No built-in AI chat/model.
-- No automatic upload of the whole workspace to ChatGPT.
-- No assumption that ChatGPT mobile can call custom MCP tools.
-- No assumption that custom MCP works on the owner's current ChatGPT Free plan.
+- No automatic upload of the whole workspace to any AI client.
+- No assumption that every AI product surface supports remote MCP; support must be checked per client and surface.
+- No assumption that the owner's current plan supports every vendor's custom MCP surface.
 
 ## 3. Users and core flows
 
@@ -38,7 +38,7 @@ ChatGPT integration is an optional external control surface: an authenticated cu
 2. Add and manage projects, tasks, notes, dashboard widgets, and deadlines.
 3. Continue editing locally when offline.
 4. Sync changes securely when the device reconnects.
-5. On a supported ChatGPT web account, connect the Dashpie MCP plugin and ask ChatGPT to inspect or modify explicitly authorized workspace data.
+5. Connect a supported MCP client (for example Claude, Gemini CLI, or OpenBot), authorize its separate OAuth client, and ask it to inspect or modify explicitly authorized workspace data.
 6. Download signed Windows/Android builds from this private GitHub repository's Releases page.
 
 ## 4. Functional scope
@@ -65,24 +65,24 @@ ChatGPT integration is an optional external control surface: an authenticated cu
 - Windows installer and signed Android APK for direct personal installation.
 - One shared cloud identity and sync contract across devices.
 
-### P2 — ChatGPT custom MCP integration
+### P2 — Remote MCP integrations for AI clients
 
 - Remote MCP server with authenticated access to the owner's data.
 - Start read-only; add narrowly scoped write tools only after permission and safety tests.
-- ChatGPT can summarize dashboards, find projects/tasks/notes, create tasks/notes, and update selected fields when the owner authorizes it.
+- Compatible AI clients can summarize workspace data, find projects/tasks/notes, create tasks, and update selected fields when the owner enables that client's access.
 - Audit log for MCP actions and a revoke-connection control.
 - Optional MCP App interactive UI only if it clearly improves the personal workflow.
 
-## 5. ChatGPT integration requirements and constraints
+## 5. Remote MCP integration requirements and constraints
 
 ### Correct integration model
 
 The Android APK or Windows installer does not itself become a ChatGPT plugin. Dashpie exposes a secured backend/API and a separate remote MCP endpoint:
 
 ```text
-ChatGPT web (eligible account)
+AI client (Claude / Gemini CLI / OpenBot / supported ChatGPT surface)
         |
-Custom Dashpie MCP plugin
+Custom Dashpie remote MCP connection
         |
 HTTPS remote MCP endpoint + OAuth
         |
@@ -96,15 +96,15 @@ Windows app <--> sync <--> Android app
     local storage            local storage
 ```
 
-ChatGPT must never connect directly to the local IndexedDB/SQLite file, receive a database password, or call a privileged database key. MCP tools call the same domain/use-case layer as the native clients and are restricted to the one owner's records.
+An AI client must never connect directly to the local IndexedDB/SQLite file, receive a database password, or call a privileged database key. MCP tools call the same domain/use-case layer as the native clients and are restricted to the one owner's records.
 
-### Current ChatGPT availability caveat (checked 29 December 2026)
+### Client compatibility and current availability (checked 2 January 2027)
 
-OpenAI's current Help Center says custom MCP server connections/full MCP support are available to ChatGPT Business and Enterprise/Edu customers on ChatGPT web; its FAQ says custom MCP servers cannot be connected from ChatGPT mobile. Therefore:
+Remote MCP is not exclusive to ChatGPT. Current client documentation confirms support for Claude custom remote MCP connectors (including Free/Pro/Max and desktop/web surfaces), Gemini CLI remote Streamable HTTP with OAuth discovery, and OpenBot custom remote MCP with sign-in. Gemini CLI support should not be confused with a promise that the consumer Gemini mobile/web app supports custom MCP. ChatGPT's current Help Center says custom MCP server connections are available to Business and Enterprise/Edu customers on ChatGPT web, not its mobile app. Therefore:
 - The owner can use Dashpie normally on Android, independently of ChatGPT.
-- The custom ChatGPT connector can be implemented and hosted, but activation depends on an eligible ChatGPT account/workspace and supported web surface.
-- With a ChatGPT Free account, do not assume custom MCP plugin connection is currently available.
-- Re-check official availability before implementation/release because product entitlements can change.
+- Claude, Gemini CLI, and OpenBot can use the same Dashpie MCP endpoint when their OAuth client registration and sign-in flows are supported.
+- ChatGPT connector activation still depends on an eligible account/workspace and supported web surface.
+- Re-check official availability before connecting a new client because client features and plan entitlements can change.
 - A Secure MCP Tunnel is an option for a supported client reaching a private development server; it does not remove account or client-surface restrictions.
 
 References:
@@ -112,7 +112,7 @@ References:
 - [OpenAI: Add a custom MCP server](https://developers.openai.com/api/docs/guides/custom-mcp-server)
 - [OpenAI: MCP server authentication](https://developers.openai.com/plugins/build/auth)
 
-### Initial MCP tool catalogue
+### MCP tool catalogue
 
 Read-only first:
 - `get_workspace_summary`
@@ -194,7 +194,7 @@ References:
 | 2. Cloud sync | Supabase schema/RLS, owner account, outbox, idempotency, conflict handling | Windows/browser and Android test data converge without duplicate/lost writes |
 | 3. Windows app | Tauri wrapper, native settings/storage/notifications as needed | Signed installer installs, launches, upgrades, and uninstalls correctly |
 | 4. Android app | Capacitor wrapper, Android permissions/back navigation/storage | Signed APK installs and core workflows pass on the owner's phone |
-| 5. ChatGPT connector | MCP tools, OAuth, owner scopes, safety/audit, eligible-account setup | ChatGPT web can read and safely perform approved actions |
+| 5. Remote MCP clients | MCP tools, OAuth, owner scopes, safety/audit, client setup | Supported MCP clients can read and safely perform owner-authorized task actions |
 | 6. Release automation | CI, tagged builds, checksums, release notes/assets | Tag produces verified Windows + Android release assets |
 
 Do not start phases 3–5 while the data model and sync invariants are still unstable. The existing `v0.1.0` source package is a prototype baseline, not a completed cross-device MVP; its build and acceptance tests are still pending.
@@ -206,18 +206,18 @@ Do not start phases 3–5 while the data model and sync invariants are still uns
 - Conflicts are visible; notes are never silently overwritten.
 - A device can be revoked without exposing another user's data (the first version only has one owner).
 - MCP reads only the owner's data and write tools are scoped and auditable.
-- ChatGPT is never required to launch or operate Dashpie.
+- No AI client is required to launch or operate Dashpie.
 - Android and Windows builds are signed and checksums are published.
 - Backup export and restore are tested before any destructive migration.
 
 ## 11. Budget and operational constraints
 
-Keep recurring cost at Rp0 during prototype and private testing where possible. Supabase or hosting free tiers may have quotas, sleep/pausing, or changed terms; monitor before relying on them. A stable public HTTPS MCP endpoint and ChatGPT plan eligibility may be the first costs/blockers. The app itself must keep working without the connector.
+Keep recurring cost at Rp0 during prototype and private testing where possible. Supabase or hosting free tiers may have quotas, sleep/pausing, or changed terms; monitor before relying on them. A stable public HTTPS MCP endpoint, OAuth client registration, and each vendor's plan/client eligibility may be the first costs/blockers. The app itself must keep working without the connector.
 
 ## 12. Open technical decisions
 
 - Final local storage implementation for native shells (IndexedDB first vs SQLite adapter).
-- OAuth provider and compatibility between owner login and ChatGPT MCP OAuth.
+- OAuth provider and compatibility between owner login and multiple MCP client registration/sign-in flows.
 - Hosting provider for remote MCP/API with reliable HTTPS within free tier.
 - Android signing/keystore backup strategy.
 - Windows installer target: NSIS EXE, MSI, or both.
