@@ -84,3 +84,44 @@ This addendum supersedes earlier statements in this snapshot that described prod
 - Private schema tables with RLS enabled and no client-facing policies are intentional: they are private control/ledger tables and remain inaccessible to API roles.
 
 The MCP project-write phase is complete for the tested OpenBot client, but the overall Dashpie finalization status remains **In Progress**, not 100%, because recovery and other operational gates remain unresolved.
+
+
+## Superseding functional-scope decision — 2027-01-02
+
+**Owner-approved completion definition:** Dashpie is a personal, single-owner workspace. Completion means the defined day-to-day features work reliably across the owner's PWA, Windows and Android installations, with the chosen OpenBot MCP integration. Optional enterprise-style hardening and a full isolated restore rehearsal are not release blockers.
+
+### Functional acceptance
+
+**Status: 100% complete for the currently defined single-owner functional scope.**
+
+Evidence on the current main commit `1a581b39d3592ad9cf92243fb08a212bcde774de`:
+
+- CI run [53289372548](https://github.com/dafi121207-rgb/dashpie/actions/runs/53289372548) passed typecheck, encrypted-backup integrity helper tests, unit/repository tests, service-worker test, and production PWA build.
+- Main-branch Windows build [53289372585](https://github.com/dafi121207-rgb/dashpie/actions/runs/53289372585) passed.
+- Main-branch Android build [53289372589](https://github.com/dafi121207-rgb/dashpie/actions/runs/53289372589) passed.
+- GitHub Pages build and deployment [53289372507](https://github.com/dafi121207-rgb/dashpie/actions/runs/53289372507) passed.
+- The test suite covers project/task/note CRUD, dashboard/widget layout operations, local backup export/import, search, deadlines, legacy database migration, sync ordering/retry/recovery, conflict preservation/resolution, session persistence, Android back navigation and platform adapters.
+- Owner-confirmed device acceptance already covers Windows desktop behavior (tray, notifications, autostart, offline/reconnect and sync) and Android/PWA use.
+- Production Supabase is `ACTIVE_HEALTHY`; all required application migrations are present; `dashpie-mcp` is ACTIVE v4. The critical-issue query returned zero critical findings and complete security/performance/health checks.
+- OpenBot live acceptance passed for project read/create/update, including synchronization back to Dashpie mobile. The task-proposal creation path was also exercised and the proposal appeared for owner review. This does not claim independent live acceptance for Claude, Gemini CLI or ChatGPT.
+
+### Release acceptance
+
+- Official [v0.2.0 release](https://github.com/dafi121207-rgb/dashpie/releases/tag/v0.2.0) is published.
+- Release workflow [53254459864](https://github.com/dafi121207-rgb/dashpie/actions/runs/53254459864) passed all three jobs: Windows installer, signed Android APK (including signature verification), and GitHub Release publishing with SHA-256 manifest.
+- The Windows installer is intentionally distributed unsigned (no Authenticode certificate); this is documented and accepted for current personal use. The Android APK is signed.
+- The owner previously confirmed physical installation and use. A new local checksum comparison on the owner's device is not recorded and is not treated as a functional blocker.
+
+### Deferred, explicitly non-blocking items
+
+1. **Full isolated backup restore rehearsal:** deferred and not passed. Continue regular encrypted backup and integrity/decryption checks. Perform a full restore rehearsal before a major destructive database migration or recovery event. Do not claim restore capability has been proven.
+2. **MCP Inspector SEP-2352 issuer-stamp warning:** Inspector-specific. OpenBot is the selected client and its production acceptance passed; this warning does not block Dashpie or OpenBot.
+3. **Leaked Password Protection:** disabled on the Supabase Free plan; do not upgrade solely for this optional setting.
+4. **Multiple permissive SELECT policy performance lint:** retain the existing owner-scoped RLS baseline. Revisit only if real query performance warrants it; this finding is not evidence of an RLS bypass.
+5. **GitHub Pages environment protection:** not verified; optional for the current single-owner deployment.
+6. **Local EXE/APK checksum comparison:** manifest and sidecars are published; a fresh owner-device comparison is optional and does not block the features already accepted.
+7. **Other MCP clients:** Claude and Gemini CLI are documented compatibility paths, not part of the selected OpenBot acceptance scope.
+
+### Final disposition
+
+The Dashpie **functional roadmap is complete (100%) for the owner-approved single-user scope**. The deferred items above remain accurately documented as optional operational follow-ups, not hidden failures and not reasons to hold back everyday use. Keep RLS enabled and preserve backups. Do not run destructive database changes without first validating a restorable backup.
