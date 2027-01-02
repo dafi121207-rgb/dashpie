@@ -7,8 +7,8 @@ import { z } from "zod";
 
 import {
   extractBearerToken,
-  getOAuthClientId,
   getMcpDeviceId,
+  getOAuthClientId,
   isIsoDate,
   limitText,
 } from "./guards.ts";
@@ -515,7 +515,9 @@ Deno.serve(
           async (input) => {
             await requireOAuthClient();
             const { data, error } = await supabase.from("tasks")
-              .select("id,project_id,title,description,status,priority,due_date,version,updated_at")
+              .select(
+                "id,project_id,title,description,status,priority,due_date,version,updated_at",
+              )
               .eq("id", input.taskId)
               .is("deleted_at", null)
               .maybeSingle();
@@ -547,7 +549,7 @@ Deno.serve(
           status: z.enum(["Todo", "Doing", "Done"]).optional(),
           priority: z.enum(["Low", "Medium", "High"]).optional(),
           projectId: z.string().trim().min(1).max(128).nullable().optional(),
-          dueDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).refine(
+          dueDate: z.string().regex(/^\d{4}-\\d{2}-\\d{2}$/).refine(
             isIsoDate,
             "Use a real YYYY-MM-DD date",
           ).or(z.literal("")).optional(),
@@ -562,15 +564,21 @@ Deno.serve(
           status: z.enum(["Todo", "Doing", "Done"]).optional(),
           priority: z.enum(["Low", "Medium", "High"]).optional(),
           projectId: z.string().trim().min(1).max(128).nullable().optional(),
-          dueDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).refine(
+          dueDate: z.string().regex(/^\d{4}-\\d{2}-\\d{2}$/).refine(
             isIsoDate,
             "Use a real YYYY-MM-DD date",
           ).or(z.literal("")).optional(),
           requestKey: z.string().min(8).max(128),
         }).strict().refine(
           (input) =>
-            ["title", "description", "status", "priority", "projectId", "dueDate"]
-              .some((key) => Object.prototype.hasOwnProperty.call(input, key)),
+            [
+              "title",
+              "description",
+              "status",
+              "priority",
+              "projectId",
+              "dueDate",
+            ].some((key) => Object.prototype.hasOwnProperty.call(input, key)),
           { message: "At least one task field must be supplied." },
         );
 
