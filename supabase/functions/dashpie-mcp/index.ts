@@ -681,11 +681,11 @@ Deno.serve(
           status: z.enum(["Planning", "Active", "On Hold", "Completed"])
             .optional(),
           priority: z.enum(["Low", "Medium", "High"]).optional(),
-          startDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).refine(
+          startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
             isIsoDate,
             "Use a real YYYY-MM-DD date",
           ).or(z.literal("")).optional(),
-          dueDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).refine(
+          dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
             isIsoDate,
             "Use a real YYYY-MM-DD date",
           ).or(z.literal("")).optional(),
@@ -700,11 +700,11 @@ Deno.serve(
           status: z.enum(["Planning", "Active", "On Hold", "Completed"])
             .optional(),
           priority: z.enum(["Low", "Medium", "High"]).optional(),
-          startDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).refine(
+          startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
             isIsoDate,
             "Use a real YYYY-MM-DD date",
           ).or(z.literal("")).optional(),
-          dueDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).refine(
+          dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
             isIsoDate,
             "Use a real YYYY-MM-DD date",
           ).or(z.literal("")).optional(),
