@@ -6,6 +6,8 @@ Dashpie combines dashboards/widgets, projects, tasks, Markdown notes, deadlines,
 
 ## Current status
 
+**Functional status: 100% complete for the current single-owner scope.** Core PWA, Windows, Android, sync, release and selected OpenBot workflows have passed automated and owner-confirmed acceptance. Optional operational follow-ups are explicitly deferred; see [Finalization Status](docs/FINALIZATION-STATUS-2027-01-02.md).
+
 - **Web:** offline-first PWA deployed with Supabase owner authentication, cloud push/pull, conflict resolution, device management and sync activity UI.
 - **Windows:** Tauri 2 desktop app. The official v0.2.0 per-user NSIS installer is published; it is **not Authenticode-signed**. Windows installation, uninstall and device acceptance have been owner-confirmed.
 - **Android:** Capacitor 8 app. The official v0.2.0 APK is signed with the configured Android release key; Android/PWA device acceptance has been owner-confirmed.
