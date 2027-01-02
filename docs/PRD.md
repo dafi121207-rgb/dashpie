@@ -77,12 +77,12 @@ Remote MCP integration is an optional external control surface: compatible AI cl
 
 ### Correct integration model
 
-The Android APK or Windows installer does not itself become a ChatGPT plugin. Dashpie exposes a secured backend/API and a separate remote MCP endpoint:
+The Android APK or Windows installer does not itself become an AI connector. Dashpie exposes a secured backend/API and a separate remote MCP endpoint:
 
 ```text
 AI client (Claude / Gemini CLI / OpenBot / supported ChatGPT surface)
         |
-Custom Dashpie remote MCP connection
+Dashpie remote MCP connection
         |
 HTTPS remote MCP endpoint + OAuth
         |
@@ -101,7 +101,7 @@ An AI client must never connect directly to the local IndexedDB/SQLite file, rec
 ### Client compatibility and current availability (checked 2 January 2027)
 
 Remote MCP is not exclusive to ChatGPT. Current client documentation confirms support for Claude custom remote MCP connectors (including Free/Pro/Max and desktop/web surfaces), Gemini CLI remote Streamable HTTP with OAuth discovery, and OpenBot custom remote MCP with sign-in. Gemini CLI support should not be confused with a promise that the consumer Gemini mobile/web app supports custom MCP. ChatGPT's current Help Center says custom MCP server connections are available to Business and Enterprise/Edu customers on ChatGPT web, not its mobile app. Therefore:
-- The owner can use Dashpie normally on Android, independently of ChatGPT.
+- The owner can use Dashpie normally on Android, independently of any AI client.
 - Claude, Gemini CLI, and OpenBot can use the same Dashpie MCP endpoint when their OAuth client registration and sign-in flows are supported.
 - ChatGPT connector activation still depends on an eligible account/workspace and supported web surface.
 - Re-check official availability before connecting a new client because client features and plan entitlements can change.
