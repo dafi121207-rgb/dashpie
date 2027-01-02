@@ -94,6 +94,60 @@ $$;
 revoke all on function private.is_dashpie_write_oauth_client() from public, anon;
 grant execute on function private.is_dashpie_write_oauth_client() to authenticated;
 
+-- Reuse the canonical offline sync RPC, but permit only the one task mutation
+-- whose immutable idempotency-ledger row was created by dashpie_mcp_write_task.
+-- A caller cannot forge this capability: API roles cannot read or insert into
+-- the private ledger, and both the generated mutation id and payload hash must match.
+do $migration$
+declare
+  v_definition text;
+  v_owner_guard text := 'if v_user_id is null or not private.is_dashpie_owner() then';
+  v_owner_guard_replacement text := 'if v_user_id is null or not (private.is_dashpie_owner() or private.is_dashpie_write_oauth_client()) then';
+  v_mutation_guard text := 'or (v_operation = ''create'' and v_base_version <> 0) then';
+  v_mutation_guard_replacement text := $patch$
+or (v_operation = 'create' and v_base_version <> 0)
+       or (
+         (select auth.jwt() ->> 'client_id') is not null
+         and (
+           v_entity_type <> 'task'
+           or v_operation not in ('create', 'update')
+           or not exists (
+             select 1
+             from private.dashpie_mcp_task_writes write_row
+             where write_row.user_id = v_user_id
+               and write_row.oauth_client_id = (select auth.jwt() ->> 'client_id')
+               and write_row.entity_id = v_entity_id
+               and write_row.operation = case
+                 when v_operation = 'create' then 'task.create'
+                 else 'task.update'
+               end
+               and write_row.status = 'processing'
+               and v_client_mutation_id = 'mcp-task-' || replace(write_row.id::text, '-', '')
+               and write_row.payload_hash = encode(extensions.digest(convert_to(
+                 case
+                   when v_operation = 'create' then 'task.create::'
+                   else 'task.update:' || v_entity_id || ':'
+                 end || v_base_version::text || ':' || v_payload::text,
+                 'UTF8'
+               ), 'sha256'), 'hex')
+           )
+         )
+       ) then
+$patch$;
+begin
+  v_definition := pg_get_functiondef('private.dashpie_push_mutations(text,jsonb)'::regprocedure);
+
+  if strpos(v_definition, v_owner_guard) = 0
+     or strpos(v_definition, v_mutation_guard) = 0 then
+    raise exception 'Dashpie sync RPC definition changed; refusing to patch MCP task-write boundary';
+  end if;
+
+  v_definition := replace(v_definition, v_owner_guard, v_owner_guard_replacement);
+  v_definition := replace(v_definition, v_mutation_guard, v_mutation_guard_replacement);
+  execute v_definition;
+end;
+$migration$;
+
 -- The owner manages per-client permissions from Dashpie's Authorized Applications
 -- screen. Enable turns on both existing read tools and direct task write tools.
 create or replace function private.dashpie_set_mcp_client_access(
@@ -261,8 +315,7 @@ declare
   v_error_code text;
   v_result jsonb;
 begin
-  if v_user_id is null or not private.is_dashpie_owner()
-     or not private.is_dashpie_write_oauth_client() then
+  if v_user_id is null or not private.is_dashpie_write_oauth_client() then
     raise exception using errcode = '42501', message = 'Dashpie MCP task-write access is not enabled for this OAuth client';
   end if;
 
