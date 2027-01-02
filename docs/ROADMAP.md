@@ -145,7 +145,7 @@ GitHub Releases are the durable installer distribution channel; GitHub Actions a
 - [ ] **Inspector-specific acceptance:** Phase 5.8C still records an unresolved SEP-2352 issuer-stamp warning in MCP Inspector. OpenBot acceptance does not resolve an Inspector-only warning.
 - [ ] **Release-file verification:** compare the actual EXE and APK downloaded on the owner's device with `SHA256SUMS.txt`. GitHub release metadata alone is not this local-file comparison.
 - [ ] **Pages deployment protection:** required-reviewer / environment protection for `github-pages` remains unverified.
-- [ ] **Auth security setting:** Supabase reports leaked-password protection disabled. Current Supabase documentation says this feature is available on Pro and above; the project's billing plan was not established by this audit.
+- [ ] **Auth security setting:** Supabase reports leaked-password protection disabled. The connected Supabase organization is on the Free plan, while current Supabase documentation limits this feature to Pro and above. Clearing this warning requires an owner-approved plan upgrade; it cannot be enabled on the current Free plan.
 - [ ] **Policy performance lint:** Supabase reports multiple permissive SELECT policies on `public.projects`, `public.tasks`, and `public.notes`. This is a performance warning, not evidence of an RLS bypass. Any policy consolidation requires a reviewed migration and local regression acceptance; no production DDL was performed in this phase.
 
 The project is not marked 100% complete while the recovery gate and other unverified operational items remain open.
