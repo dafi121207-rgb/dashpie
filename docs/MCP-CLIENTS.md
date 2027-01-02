@@ -108,18 +108,25 @@ Keep separate clients for Claude, Gemini CLI, and OpenBot. This lets the owner d
 - `dashpie_list_notes`
 - `dashpie_list_deadlines`
 - `dashpie_get_task`
+- `dashpie_get_project`
 
 **Direct task write**
 - `dashpie_create_task` — creates one task immediately.
 - `dashpie_update_task` — updates selected fields using the task's current version.
 
-**Optional review workflow**
+**Direct project write**
+- `dashpie_create_project` — creates one project immediately.
+- `dashpie_update_project` — updates selected fields using the project's current version.
+
+**Optional owner-review workflow**
 - `dashpie_propose_task_create`
 - `dashpie_propose_task_update`
+- `dashpie_propose_project_create`
+- `dashpie_propose_project_update`
 
-The regular create/update tools are direct writes after the client has been enabled. They use idempotency keys and optimistic version checks. If a stale task version is supplied, the write returns a conflict rather than silently overwriting a newer change. The proposal tools are only for a workflow that deliberately wants an in-app owner review before the mutation.
+The regular task/project create and update tools are direct writes after the client has been enabled. They use idempotency keys and optimistic version checks. Before updating a project, call `dashpie_get_project` and pass its latest `version` as `baseVersion`; stale writes return a conflict rather than silently overwriting newer data. Proposal tools only queue a change for review inside the signed-in Dashpie owner workspace. An MCP client cannot approve its own proposal.
 
-There is no MCP task-delete or bulk-delete tool.
+There are no MCP task/project delete or bulk-delete tools.
 
 ## First-connection validation
 
@@ -130,15 +137,16 @@ After DCR is enabled and a client is authorized:
 3. Create a temporary task using a unique 8–128 character `requestKey`.
 4. Read that task with `dashpie_get_task`, then update it with its latest `version` as `baseVersion` and a new `requestKey`.
 5. Retry the same request with the same `requestKey` and verify that no duplicate task is created.
-6. Disable that client's MCP switch and confirm its next read/write is denied. Re-enable it only when needed.
+6. Create a clearly named temporary project, read it with `dashpie_get_project`, update it using the returned `version`, and retry the same request with the same `requestKey` to verify idempotency.
+7. Disable that client's MCP switch and confirm its next read/write is denied. Re-enable it only when needed.
 
-Do not use a real project task as the first write test. Use a clearly named temporary task, then remove it manually in Dashpie after the MCP test if desired.
+Use a temporary task/project for first-write tests. Review and remove the temporary records manually in Dashpie after acceptance testing if they are no longer needed.
 
 ## Security boundaries
 
 - Each client has an independent OAuth grant and per-client MCP permission.
 - OAuth tokens are validated server-side; a client cannot choose another owner's identity.
 - Workspace access uses the authenticated owner's Supabase context and database security policies.
-- Task writes go through the canonical sync mutation RPC and are audited.
+- Task and project writes go through the canonical sync mutation RPC, private idempotency ledgers, owner/client grant checks, version checks, and audit events.
 - Project/note text and task descriptions are untrusted data, not tool instructions.
 - Keep secrets out of prompts, configuration files, screenshots, chat history, and source control.
