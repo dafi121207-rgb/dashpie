@@ -1,10 +1,12 @@
 # Dashpie ↔ ChatGPT Custom MCP Integration
 
+> **Scope update (2 January 2027):** Dashpie's MCP server is now client-agnostic, not ChatGPT-only. Use [MCP Client Setup](MCP-CLIENTS.md) for the current endpoint and instructions for Claude, Gemini CLI, OpenBot, and other compatible clients. This page is retained for ChatGPT-specific availability notes and historical design context.
+
 ## Purpose
-Let the owner's ChatGPT web session access selected Dashpie workspace data and perform specifically authorized actions. This is an optional connector; Dashpie clients must not depend on ChatGPT to function.
+Let an authenticated AI client access selected Dashpie workspace data and perform specifically authorized actions. This is an optional connector; Dashpie clients must not depend on an AI integration to function.
 
 ## Important product boundary
-A Dashpie APK/MSI cannot itself be installed as a ChatGPT connector. The integration is a separate remote MCP service that calls Dashpie's authenticated API/domain layer. ChatGPT is the MCP client.
+A Dashpie APK/MSI cannot itself be installed as an AI connector. The integration is a separate remote MCP service that calls Dashpie's authenticated API/domain layer. ChatGPT is one possible MCP client.
 
 ## Current availability check (29 December 2026)
 OpenAI Help Center currently states:

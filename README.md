@@ -10,7 +10,7 @@ Dashpie combines dashboards/widgets, projects, tasks, Markdown notes, deadlines,
 - **Windows:** Tauri 2 desktop app. The official v0.2.0 per-user NSIS installer is published; it is **not Authenticode-signed**. Windows installation, uninstall and device acceptance have been owner-confirmed.
 - **Android:** Capacitor 8 app. The official v0.2.0 APK is signed with the configured Android release key; Android/PWA device acceptance has been owner-confirmed.
 - **Release:** [Dashpie v0.2.0](https://github.com/dafi121207-rgb/dashpie/releases/tag/v0.2.0) contains the Windows installer, signed Android APK, per-file SHA-256 sidecars and a combined `SHA256SUMS.txt` manifest. Verify downloaded files against the manifest before installing.
-- **AI:** optional ChatGPT integration is separate from the core app and is not required for workspace use.
+- **AI:** optional remote MCP integration for compatible clients such as Claude, Gemini CLI, OpenBot, and ChatGPT where its client surface supports custom MCP. The workspace remains fully independent of AI clients.
 
 ## Web PWA
 
@@ -104,7 +104,9 @@ The regular Android CI workflow builds a debug APK with the default debug key. T
 - [End-user Installation Guide](docs/INSTALLATION.md)
 - [Finalization Status (2027-01-02)](docs/FINALIZATION-STATUS-2027-01-02.md)
 - [Security Notes](docs/SECURITY.md)
+- [MCP Client Setup (Claude, Gemini CLI, OpenBot, and others)](docs/MCP-CLIENTS.md)
+- [ChatGPT-specific MCP notes](docs/CHATGPT-INTEGRATION.md)
 
 ## Privacy model
 
-Dashpie is designed for one owner. No teams, public signup or shared workspaces are planned. Each cloud operation is bound to the owner's identity. ChatGPT is optional and receives only data requested through an authorized integration.
+Dashpie is designed for one owner. No teams, public signup or shared workspaces are planned. Each cloud operation is bound to the owner's identity. AI clients are optional and receive only the data requested through their individually authorized MCP connection.
