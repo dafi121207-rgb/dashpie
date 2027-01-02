@@ -302,7 +302,7 @@ begin
     'approve','v030-project-owner-device'
   );
   if approved_update->>'status' is distinct from 'applied'
-     or approved_update->>'entity_id' is distinct from 'b2f7a1e4-2e65-4e72-9e71-202701020401' then
+     or approved_update->>'entity_id' is distinct from (select entity_id from private.dashpie_project_proposals where request_key='v030-project-proposal-02') then
     raise exception 'project update proposal approval failed: %',approved_update;
   end if;
 
