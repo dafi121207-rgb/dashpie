@@ -66,8 +66,9 @@ export async function getMcpDeviceId(clientId: string): Promise<string> {
     "SHA-256",
     new TextEncoder().encode(clientId),
   );
-  const hex = Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0")
+  const hex = Array.from(
+    new Uint8Array(digest),
+    (byte) => byte.toString(16).padStart(2, "0"),
   ).join("");
 
   // Stable per OAuth client so Dashpie can revoke this MCP device independently.
