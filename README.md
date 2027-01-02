@@ -7,8 +7,9 @@ Dashpie combines dashboards/widgets, projects, tasks, Markdown notes, deadlines,
 ## Current status
 
 - **Web:** offline-first PWA deployed with Supabase owner authentication, cloud push/pull, conflict resolution, device management and sync activity UI.
-- **Windows:** Tauri 2 desktop installer build and CI smoke test pass. The installer is currently unsigned; public versioned downloads await an intentionally approved release tag.
-- **Android:** Capacitor 8 app and CI release-signing pipeline are implemented. Owner-confirmed Android/PWA device validation is complete; a tagged release APK still needs download/checksum verification.
+- **Windows:** Tauri 2 desktop app. The official v0.2.0 per-user NSIS installer is published; it is **not Authenticode-signed**. Windows installation, uninstall and device acceptance have been owner-confirmed.
+- **Android:** Capacitor 8 app. The official v0.2.0 APK is signed with the configured Android release key; Android/PWA device acceptance has been owner-confirmed.
+- **Release:** [Dashpie v0.2.0](https://github.com/dafi121207-rgb/dashpie/releases/tag/v0.2.0) contains the Windows installer, signed Android APK, per-file SHA-256 sidecars and a combined `SHA256SUMS.txt` manifest. Verify downloaded files against the manifest before installing.
 - **AI:** optional ChatGPT integration is separate from the core app and is not required for workspace use.
 
 ## Web PWA
@@ -78,7 +79,7 @@ npm run android:sync
 npm run android:open
 ```
 
-The Android CI workflow builds a debug APK using the default debug key; it is not signed with a private release key. On Android, owner sessions are stored with the Android Keystore-backed secure-storage adapter; PWA and Windows sessions remain in their platform storage. Capacitor Android has a different local WebView origin from the hosted PWA. Finish cloud sync on the PWA before signing in to Android; the existing JSON restore is local-only and does not upload imported records to Supabase. Android OS app backup is disabled to avoid restoring device-bound encrypted session data without its Keystore key.
+The regular Android CI workflow builds a debug APK with the default debug key. The official v0.2.0 release APK is built separately by the tag-driven release workflow and signed with the configured private release key. On Android, owner sessions are stored with the Android Keystore-backed secure-storage adapter; PWA and Windows sessions remain in their platform storage. Capacitor Android has a different local WebView origin from the hosted PWA. Finish cloud sync on the PWA before signing in to Android; the existing JSON restore is local-only and does not upload imported records to Supabase. Android OS app backup is disabled to avoid restoring device-bound encrypted session data without its Keystore key.
 
 ## Data and security
 
@@ -101,6 +102,7 @@ The Android CI workflow builds a debug APK using the default debug key; it is no
 - [Offline Sync Protocol](docs/SYNC-PROTOCOL.md)
 - [Build and Releases](docs/RELEASES.md)
 - [End-user Installation Guide](docs/INSTALLATION.md)
+- [Finalization Status (2027-01-02)](docs/FINALIZATION-STATUS-2027-01-02.md)
 - [Security Notes](docs/SECURITY.md)
 
 ## Privacy model
