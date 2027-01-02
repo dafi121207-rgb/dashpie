@@ -4,14 +4,17 @@ This guide distinguishes the three ways to use Dashpie. A Windows desktop instal
 
 ## Current distribution status
 
-The tag-driven release workflow is implemented, but no public version tag has been approved or published yet. Until a GitHub Release appears on the repository's Releases page, there is no official versioned EXE/APK download. GitHub Actions artifacts are temporary build outputs for CI verification, not stable public releases.
+The official **v0.2.0** release is published. Download installers only from the [Dashpie v0.2.0 GitHub Release](https://github.com/dafi121207-rgb/dashpie/releases/tag/v0.2.0):
 
-When a release is published, download assets only from:
-https://github.com/dafi121207-rgb/dashpie/releases
+- Windows: `Dashpie-Setup-v0.2.0-unsigned.exe` (unsigned; may show a Windows unknown-publisher warning).
+- Android: `Dashpie-v0.2.0-android.apk` (signed with the configured Android release key).
+- Checksums: each platform file has a `.sha256` sidecar and the release includes `SHA256SUMS.txt`.
+
+GitHub Actions artifacts are temporary CI outputs, not substitutes for the versioned release assets. Verify each downloaded installer against the matching entry in `SHA256SUMS.txt` before installing.
 
 ## Windows desktop
 
-1. Open the Dashpie GitHub Release and download the asset named `Dashpie-Setup-vX.Y.Z-unsigned.exe`.
+1. Open the [v0.2.0 release](https://github.com/dafi121207-rgb/dashpie/releases/tag/v0.2.0) and download `Dashpie-Setup-v0.2.0-unsigned.exe`.
 2. Before running it, verify the file against the matching `SHA256SUMS.txt` entry. In PowerShell, from the download folder, run:
 
    ```powershell
@@ -27,7 +30,7 @@ To uninstall, open **Windows Settings → Apps → Installed apps**, select Dash
 
 ## Android
 
-1. Download `Dashpie-vX.Y.Z-android.apk` from the official GitHub Release.
+1. Download `Dashpie-v0.2.0-android.apk` from the official GitHub Release.
 2. Verify its SHA-256 hash against the APK entry in `SHA256SUMS.txt` before installing.
 3. Open the APK on the Android device. If Android asks, allow installation from that specific browser or file manager, then complete the installation.
 4. Open Dashpie and sign in with the existing owner account.
