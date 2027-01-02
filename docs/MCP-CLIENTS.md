@@ -68,7 +68,7 @@ Cursor, VS Code, Claude Code, and other clients can connect when they support re
 
 ## One-time Supabase prerequisite — Dynamic Client Registration
 
-Supabase OAuth 2.1 is enabled for the Dashpie project, and its authorization route is configured as `/oauth/consent`. **Dynamic Client Registration (DCR) is disabled.** This blocks automatic first-time client registration for clients such as Claude and Gemini CLI, but it does not block a client registered manually. The OpenBot client used for the 2027-01-02 acceptance test was already registered and has active owner consent and read/write grants.
+Supabase OAuth 2.1 is enabled for the Dashpie project, and its authorization route is configured as `/oauth/consent`. **Dynamic Client Registration (DCR) is disabled.** This blocks automatic first-time client registration for clients such as Claude and Gemini CLI, but it does not block a client registered manually. The existing OpenBot client used for the 2027-01-02 acceptance test has active owner consent and read/write grants.
 
 Enable it in the Supabase Dashboard:
 
