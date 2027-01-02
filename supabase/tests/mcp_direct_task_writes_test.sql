@@ -84,6 +84,7 @@ declare
   updated jsonb;
   updated_retry jsonb;
   conflict_result jsonb;
+  direct_push jsonb;
   denied boolean := false;
   task_count integer;
   task_title text;
@@ -100,6 +101,18 @@ begin
      or has_table_privilege('authenticated','private.dashpie_mcp_task_writes','UPDATE')
      or has_table_privilege('authenticated','private.dashpie_mcp_task_writes','DELETE') then
     raise exception 'OAuth client has direct access to the private idempotency ledger';
+  end if;
+
+  -- Calling the generic sync RPC directly is not a second write path. An OAuth
+  -- client must possess the private, in-flight capability issued by the task RPC.
+  direct_push := public.dashpie_push_mutations(
+    'mcp-test-device-raw-0001',
+    '[{"clientMutationId":"mcp-raw-project-0001","entityType":"project","entityId":"v030-mcp-raw-project","operation":"create","baseVersion":0,"payload":{"id":"v030-mcp-raw-project","name":"Must be blocked"}}]'::jsonb
+  );
+  if direct_push->'results'->0->>'status' is distinct from 'error'
+     or direct_push->'results'->0->>'errorCode' is distinct from 'invalid_mutation'
+     or exists (select 1 from public.projects where id='v030-mcp-raw-project') then
+    raise exception 'OAuth client bypassed the task-only mutation capability: %',direct_push;
   end if;
 
   created := public.dashpie_mcp_write_task(
