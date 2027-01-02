@@ -78,10 +78,10 @@ export function TaskProposalsModal({
       const messages: Record<TaskProposalStatus, string> = {
         pending: 'Proposal masih menunggu keputusan.',
         applied: 'Proposal disetujui dan perubahan sudah diterapkan.',
-        rejected: 'Proposal ditolak. Task tidak diubah.',
+        rejected: 'Proposal ditolak. Perubahan tidak diterapkan.',
         expired: 'Proposal sudah kedaluwarsa dan tidak diterapkan.',
         conflict: 'Proposal menjadi konflik karena data target sudah berubah.',
-        failed: 'Proposal gagal diterapkan. Task tidak dinyatakan berhasil.',
+        failed: 'Proposal gagal diterapkan. Tidak ada perubahan yang dinyatakan berhasil.',
       };
       setNotice(messages[result.status]);
       await refresh();
@@ -103,7 +103,7 @@ export function TaskProposalsModal({
         <div className="modal-header">
           <div>
             <h2 id="task-proposals-title" className="modal-title">MCP PROPOSALS</h2>
-            <p className="muted-text">Tinjau perubahan task dari aplikasi terotorisasi. Tidak ada perubahan sebelum kamu menyetujuinya.</p>
+            <p className="muted-text">Tinjau perubahan task dan project dari aplikasi terotorisasi. Tidak ada perubahan sebelum kamu menyetujuinya.</p>
           </div>
           <div className="proposal-header-actions">
             <button type="button" className="icon-btn" onClick={() => void refresh()} disabled={loading} aria-label="Muat ulang proposal" title="Muat ulang">
@@ -168,7 +168,7 @@ export function TaskProposalsModal({
                         </dl>
 
                         {(proposal.operation === 'task.update' || proposal.operation === 'project.update') && (
-                          <p className="muted-text mono">Task {proposal.entity_id} · base version {proposal.base_version}</p>
+                          <p className="muted-text mono">{isProject ? 'Project' : 'Task'} {proposal.entity_id} · base version {proposal.base_version}</p>
                         )}
                         <p className="muted-text">Dari client <span className="mono">{proposal.oauth_client_id}</span></p>
                         <p className="proposal-expiry"><Clock3 size={13} /> Dibuat {formatDate(proposal.created_at)} · Kedaluwarsa {formatDate(proposal.expires_at)}</p>
