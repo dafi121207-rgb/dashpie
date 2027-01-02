@@ -676,7 +676,7 @@ Deno.serve(
         const projectCreateSchema = z.object({
           name: z.string().trim().min(1).max(200),
           description: z.string().max(4000).optional(),
-          status: z.enum(["Planning", "In Progress", "On Hold", "Completed"]).optional(),
+          status: z.enum(["Planning", "Active", "On Hold", "Completed"]).optional(),
           priority: z.enum(["Low", "Medium", "High"]).optional(),
           startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isIsoDate, "Use a real YYYY-MM-DD date").or(z.literal("")).optional(),
           dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isIsoDate, "Use a real YYYY-MM-DD date").or(z.literal("")).optional(),
@@ -687,7 +687,7 @@ Deno.serve(
           baseVersion: z.number().int().min(1),
           name: z.string().trim().min(1).max(200).optional(),
           description: z.string().max(4000).optional(),
-          status: z.enum(["Planning", "In Progress", "On Hold", "Completed"]).optional(),
+          status: z.enum(["Planning", "Active", "On Hold", "Completed"]).optional(),
           priority: z.enum(["Low", "Medium", "High"]).optional(),
           startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isIsoDate, "Use a real YYYY-MM-DD date").or(z.literal("")).optional(),
           dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isIsoDate, "Use a real YYYY-MM-DD date").or(z.literal("")).optional(),
