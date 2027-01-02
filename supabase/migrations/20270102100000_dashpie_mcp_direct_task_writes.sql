@@ -29,6 +29,13 @@ revoke all on table private.dashpie_mcp_task_writes from public, anon, authentic
 comment on table private.dashpie_mcp_task_writes is
   'Idempotency and outcome ledger for direct MCP task create/update calls. No client table access.';
 
+-- Bind allowlist entries to the exact consent generation. Re-authorizing an
+-- OAuth client after revocation must not silently restore its former MCP access.
+alter table private.dashpie_oauth_readonly_clients
+  add column if not exists consent_granted_at timestamptz;
+alter table private.dashpie_oauth_write_clients
+  add column if not exists consent_granted_at timestamptz;
+
 -- Re-check the live OAuth consent on every request. Revoking an OAuth grant
 -- therefore disables access immediately, even before an issued access token expires.
 create or replace function private.is_dashpie_readonly_oauth_client()
@@ -51,6 +58,7 @@ as $$
         on consent.client_id = ((select auth.jwt() ->> 'client_id')::uuid)
        and consent.user_id = (select auth.uid())
        and consent.revoked_at is null
+       and approved_client.consent_granted_at = consent.granted_at
       where owner_config.singleton = true
         and owner_config.owner_user_id = (select auth.uid())
     );
@@ -78,6 +86,7 @@ as $$
         on consent.client_id = ((select auth.jwt() ->> 'client_id')::uuid)
        and consent.user_id = (select auth.uid())
        and consent.revoked_at is null
+       and approved_client.consent_granted_at = consent.granted_at
       where owner_config.singleton = true
         and owner_config.owner_user_id = (select auth.uid())
     );
@@ -99,6 +108,7 @@ as $$
 declare
   v_user_id uuid := auth.uid();
   v_client_uuid uuid;
+  v_consent_granted_at timestamptz;
 begin
   if v_user_id is null
      or not private.is_dashpie_owner()
@@ -113,25 +123,29 @@ begin
   end if;
   v_client_uuid := p_client_id::uuid;
 
-  if p_enabled and not exists (
-    select 1
+  if p_enabled then
+    select consent.granted_at into v_consent_granted_at
     from auth.oauth_consents consent
     join auth.oauth_clients client on client.id = consent.client_id
     where consent.user_id = v_user_id
       and consent.client_id = v_client_uuid
       and consent.revoked_at is null
-      and client.deleted_at is null
-  ) then
-    raise exception using errcode = '42501', message = 'An active OAuth consent is required before enabling MCP access';
+      and client.deleted_at is null;
+
+    if not found then
+      raise exception using errcode = '42501', message = 'An active OAuth consent is required before enabling MCP access';
+    end if;
   end if;
 
-  insert into private.dashpie_oauth_readonly_clients (client_id, enabled)
-  values (p_client_id, p_enabled)
-  on conflict (client_id) do update set enabled = excluded.enabled;
+  insert into private.dashpie_oauth_readonly_clients (client_id, enabled, consent_granted_at)
+  values (p_client_id, p_enabled, case when p_enabled then v_consent_granted_at else null end)
+  on conflict (client_id) do update
+    set enabled = excluded.enabled, consent_granted_at = excluded.consent_granted_at;
 
-  insert into private.dashpie_oauth_write_clients (client_id, enabled)
-  values (p_client_id, p_enabled)
-  on conflict (client_id) do update set enabled = excluded.enabled;
+  insert into private.dashpie_oauth_write_clients (client_id, enabled, consent_granted_at)
+  values (p_client_id, p_enabled, case when p_enabled then v_consent_granted_at else null end)
+  on conflict (client_id) do update
+    set enabled = excluded.enabled, consent_granted_at = excluded.consent_granted_at;
 
   insert into public.audit_events (
     user_id, actor, action, entity_type, entity_id, metadata_json
@@ -189,8 +203,8 @@ begin
       'name', coalesce(client.client_name, 'OAuth application'),
       'scopes', consent.scopes,
       'granted_at', consent.granted_at,
-      'read_enabled', coalesce(read_client.enabled, false),
-      'write_enabled', coalesce(write_client.enabled, false)
+      'read_enabled', coalesce(read_client.enabled and read_client.consent_granted_at = consent.granted_at, false),
+      'write_enabled', coalesce(write_client.enabled and write_client.consent_granted_at = consent.granted_at, false)
     ) order by consent.granted_at desc), '[]'::jsonb)
     from auth.oauth_consents consent
     join auth.oauth_clients client on client.id = consent.client_id
