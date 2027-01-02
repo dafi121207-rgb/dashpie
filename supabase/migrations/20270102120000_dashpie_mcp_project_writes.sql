@@ -439,6 +439,7 @@ begin
     return jsonb_build_object(
       'proposal_id', v_proposal.id,
       'status', v_proposal.status,
+      'entity_id', v_proposal.result_entity_id,
       'duplicate', true,
       'operation', v_proposal.operation
     );
