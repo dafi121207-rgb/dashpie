@@ -213,7 +213,7 @@ v_entity_type <> 'task'
            )
 $old$;
  v_new text := $new$
-(v_entity_type not in ('task','project')
+v_entity_type not in ('task','project')
            or v_operation not in ('create', 'update')
            or not (
              (v_entity_type = 'task' and exists (
@@ -241,7 +241,7 @@ $old$;
                    case when v_operation = 'create' then 'project.create::' else 'project.update:' || v_entity_id || ':' end
                    || v_base_version::text || ':' || v_payload::text, 'UTF8'), 'sha256'), 'hex')
              ))
-           ))
+           )
 $new$;
 begin
  -- pg_get_functiondef may normalize indentation differently across PostgreSQL
