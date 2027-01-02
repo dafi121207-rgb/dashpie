@@ -134,15 +134,22 @@ begin
     if v_existing.payload_hash<>v_hash then raise exception using errcode='22023',message='Request key was already used for a different project mutation'; end if;
     return v_existing.result_json||jsonb_build_object('duplicate',true);
   end if;
-  v_sync:=private.dashpie_push_mutations(p_device_id,jsonb_build_array(jsonb_build_object(
-    'clientMutationId','mcp-project-'||replace(v_write_id::text,'-',''),
-    'entityType','project','entityId',v_target_id,
-    'operation',case when p_operation='project.create' then 'create' else 'update' end,
-    'baseVersion',p_base_version,'payload',p_payload
-  )));
-  v_item:=v_sync->'results'->0;
-  v_status:=v_item->>'status';
-  v_error:=v_item->>'errorCode';
+  begin
+    v_sync:=private.dashpie_push_mutations(p_device_id,jsonb_build_array(jsonb_build_object(
+      'clientMutationId','mcp-project-'||replace(v_write_id::text,'-',''),
+      'entityType','project','entityId',v_target_id,
+      'operation',case when p_operation='project.create' then 'create' else 'update' end,
+      'baseVersion',p_base_version,'payload',p_payload
+    )));
+    v_item:=v_sync->'results'->0;
+    v_status:=v_item->>'status';
+    v_error:=v_item->>'errorCode';
+  exception
+    when others then
+      v_status:='failed';
+      v_error:=sqlstate;
+      v_item:='{}'::jsonb;
+  end;
   v_result:=jsonb_build_object('operation',p_operation,
     'status',case when v_status='applied' then 'applied' when v_status='conflict' then 'conflict' else 'failed' end,
     'project_id',case when v_status='applied' then v_target_id else null end,
