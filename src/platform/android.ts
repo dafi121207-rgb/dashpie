@@ -5,7 +5,14 @@ import { formatShortDate } from '../domain/dates';
 import type { ViewRoute, WorkspaceSnapshot } from '../domain/types';
 
 interface DashpieWidgetPluginApi {
-  updateWidgetData(options: { data: { openTasks: number; activeProjects: number; nextTaskTitle: string; nextTaskDueDate: string } }): Promise<void>;
+  updateWidgetData(options: {
+    data: {
+      openTasks: number;
+      activeProjects: number;
+      nextTaskTitle: string;
+      nextTaskDueDate: string;
+    };
+  }): Promise<void>;
 }
 
 const DashpieWidget = registerPlugin<DashpieWidgetPluginApi>('DashpieWidget');
@@ -14,11 +21,15 @@ function parseAndroidWidgetRoute(url: string): ViewRoute | null {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'com.dashpie.workspace:' || parsed.hostname !== 'widget') return null;
-    const route = parsed.pathname.replace(/^\\/+|\\/+$/g, '');
+    const route = parsed.pathname.split('/').filter(Boolean)[0] ?? '';
     return route === 'tasks' || route === 'deadlines' || route === 'dashboard' ? route : null;
   } catch {
     return null;
   }
+}
+
+export function isAndroidNativeShell(): boolean {
+  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 }
 
 export async function getAndroidWidgetLaunchRoute(): Promise<ViewRoute | null> {
@@ -63,41 +74,6 @@ export async function updateAndroidHomeScreenWidget(snapshot: WorkspaceSnapshot)
     // Widget refresh is best-effort and must never block normal workspace use.
   }
 }
-import { registerPlugin } from '@capacitor/core';
-import type { WorkspaceSnapshot } from '../domain/types';
-
-interface DashpieWidgetPluginApi {
-  updateWidgetData(options: {
-    data: {
-      openTasks: number;
-      activeProjects: number;
-      nextTaskTitle: string;
-      nextTaskDueDate: string;
-    };
-  }): Promise<void>;
-}
-
-const DashpieWidget = registerPlugin<DashpieWidgetPluginApi>('DashpieWidget');
-
-export async function updateAndroidHomeScreenWidget(snapshot: WorkspaceSnapshot): Promise<void> {
-  if (!isAndroidNativeShell()) return;
-  const upcoming = snapshot.tasks
-    .filter((task) => task.status !== 'Done' && Boolean(task.dueDate))
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
-
-  try {
-    await DashpieWidget.updateWidgetData({
-      data: {
-        openTasks: snapshot.tasks.filter((task) => task.status !== 'Done').length,
-        activeProjects: snapshot.projects.filter((project) => !project.archived && project.status === 'Active').length,
-        nextTaskTitle: upcoming?.title ?? 'No upcoming deadlines',
-        nextTaskDueDate: upcoming?.dueDate ?? '',
-      },
-    });
-  } catch {
-    // A missing/older native widget implementation must not block the workspace.
-  }
-}
 
 export interface AndroidBackState {
   searchOpen: boolean;
@@ -131,10 +107,6 @@ export function getAndroidBackAction(state: AndroidBackState): AndroidBackAction
   if (state.selectedNoteId) return 'clear-selected-note';
   if (state.route !== 'dashboard') return 'go-dashboard';
   return 'minimize';
-}
-
-export function isAndroidNativeShell(): boolean {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 }
 
 export async function initializeAndroidShell(): Promise<void> {
