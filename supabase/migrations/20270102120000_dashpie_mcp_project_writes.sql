@@ -244,7 +244,12 @@ $old$;
            ))
 $new$;
 begin
- v_def := pg_get_functiondef('private.dashpie_push_mutations(text,jsonb)'::regprocedure);
+ -- pg_get_functiondef may normalize indentation differently across PostgreSQL
+ -- versions. Compare and replace whitespace-normalized fragments so this
+ -- migration remains deterministic without weakening the exact guard match.
+ v_def := regexp_replace(pg_get_functiondef('private.dashpie_push_mutations(text,jsonb)'::regprocedure), '[[:space:]]+', ' ', 'g');
+ v_old := regexp_replace(v_old, '[[:space:]]+', ' ', 'g');
+ v_new := regexp_replace(v_new, '[[:space:]]+', ' ', 'g');
  if strpos(v_def,v_old)=0 then
   raise exception 'Dashpie MCP sync capability guard changed; refusing to extend project write access';
  end if;
