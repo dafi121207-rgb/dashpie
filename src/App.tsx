@@ -35,9 +35,10 @@ import { dashpieAuth } from './services/supabaseAuth';
 import { decideTaskProposal, listTaskProposals } from './services/taskProposals';
 import { syncAdapter, syncConflictService, workspaceService } from './services/workspaceService';
 import { isDesktopReminderEnabled, isDesktopShell, listenForDesktopQuickSearch, sendDesktopNotification } from './platform/desktop';
-import { getAndroidBackAction, listenForAndroidAppResume, listenForAndroidBackButton, minimizeAndroidApp, getAndroidWidgetLaunchRoute, listenForAndroidWidgetRoute, updateAndroidHomeScreenWidget } from './platform/android';
+import { getAndroidBackAction, listenForAndroidAppResume, listenForAndroidBackButton, minimizeAndroidApp, initializeAndroidShell, getAndroidWidgetLaunchRoute, listenForAndroidWidgetRoute, updateAndroidHomeScreenWidget } from './platform/android';
 
 function WorkspaceApp() {
+  useEffect(() => { void initializeAndroidShell(); }, []);
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
