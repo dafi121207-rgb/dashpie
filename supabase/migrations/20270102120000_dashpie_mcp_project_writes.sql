@@ -731,15 +731,15 @@ begin
  -- Strip only indentation at line starts, then collapse horizontal whitespace.
  -- Newlines are deliberately preserved so line comments cannot swallow SQL.
  v_def := trim(regexp_replace(
-   regexp_replace(pg_get_functiondef('private.dashpie_push_mutations(text,jsonb)'::regprocedure), E'\\n[[:blank:]]+', E'\\n', 'g'),
+   regexp_replace(pg_get_functiondef('private.dashpie_push_mutations(text,jsonb)'::regprocedure), chr(10) || '[[:blank:]]+', chr(10), 'g'),
    '[[:blank:]]+', ' ', 'g'
  ));
  v_old := trim(regexp_replace(
-   regexp_replace(v_old, E'\\n[[:blank:]]+', E'\\n', 'g'),
+   regexp_replace(v_old, chr(10) || '[[:blank:]]+', chr(10), 'g'),
    '[[:blank:]]+', ' ', 'g'
  ));
  v_new := trim(regexp_replace(
-   regexp_replace(v_new, E'\\n[[:blank:]]+', E'\\n', 'g'),
+   regexp_replace(v_new, chr(10) || '[[:blank:]]+', chr(10), 'g'),
    '[[:blank:]]+', ' ', 'g'
  ));
  if strpos(v_def,v_old)=0 then
