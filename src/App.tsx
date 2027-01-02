@@ -35,9 +35,10 @@ import { dashpieAuth } from './services/supabaseAuth';
 import { decideTaskProposal, listTaskProposals } from './services/taskProposals';
 import { syncAdapter, syncConflictService, workspaceService } from './services/workspaceService';
 import { isDesktopReminderEnabled, isDesktopShell, listenForDesktopQuickSearch, sendDesktopNotification } from './platform/desktop';
-import { getAndroidBackAction, listenForAndroidAppResume, listenForAndroidBackButton, minimizeAndroidApp } from './platform/android';
+import { getAndroidBackAction, listenForAndroidAppResume, listenForAndroidBackButton, minimizeAndroidApp, initializeAndroidShell, getAndroidWidgetLaunchRoute, listenForAndroidWidgetRoute, updateAndroidHomeScreenWidget } from './platform/android';
 
 function WorkspaceApp() {
+  useEffect(() => { void initializeAndroidShell(); }, []);
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +79,26 @@ function WorkspaceApp() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (snapshot) void updateAndroidHomeScreenWidget(snapshot);
+  }, [snapshot]);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | null = null;
+    void getAndroidWidgetLaunchRoute().then((nextRoute) => {
+      if (active && nextRoute) setRoute(nextRoute);
+    });
+    void listenForAndroidWidgetRoute((nextRoute) => setRoute(nextRoute)).then((stop) => {
+      if (!active) stop?.();
+      else unlisten = stop;
+    });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, []);
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);

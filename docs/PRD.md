@@ -25,6 +25,7 @@ Remote MCP integration is an optional external control surface: compatible AI cl
 ### Explicit non-goals
 
 - No public SaaS, subscriptions, billing, public sign-up, teams, collaboration, invitations, shared workspaces, RBAC for multiple users, or public widget marketplace.
+- Android Home Screen Widget is a native Android AppWidgetProvider surface outside the app UI; it is distinct from configurable dashboard widgets rendered inside Dashpie.
 - No built-in AI chat/model.
 - No automatic upload of the whole workspace to any AI client.
 - No assumption that every AI product surface supports remote MCP; support must be checked per client and surface.
