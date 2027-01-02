@@ -106,3 +106,17 @@ Do not commit either file, paste the Base64 value or passwords into issues/chat,
 After all four repository secrets are configured, open **Actions → Android Release → Run workflow** and select the `main` branch. The workflow must finish successfully and show the APK signature verification step before the artifact is considered usable. Download the `dashpie-android-release-*` artifact; it contains `app-release.apk` and `app-release.apk.sha256`.
 
 This pipeline work does not complete the physical acceptance gate. Install and test the signed APK on the actual Android phone, including clean install, sign-in, force-stop/restart session restore, offline CRUD, reconnect sync, and cloud-first PWA-to-Android convergence. Preserve a current cloud sync or backup before replacing an installed build.
+
+
+## 4.9 Native Android Home Screen Widget
+
+The Android app includes a real launcher Home Screen Widget implemented with Android `AppWidgetProvider` and `RemoteViews`. This is separate from the configurable dashboard widgets rendered inside the Dashpie application.
+
+- The widget is registered in the Android manifest and exposed to Android launchers through `APPWIDGET_UPDATE`.
+- The compact glance view shows open-task count, active-project count, and the nearest upcoming task/deadline.
+- Tapping the widget opens Dashpie.
+- The Capacitor `DashpieWidget` plugin copies the current local workspace summary into private Android SharedPreferences and refreshes all placed widget instances.
+- Widget data refreshes when the native app loads or refreshes its workspace snapshot. When the app is not running, the widget displays the last saved snapshot; background cloud sync is not claimed.
+- No extra runtime permission, network access, or second data store for workspace records is introduced.
+
+Release acceptance: install the signed APK on a physical Android device, add Dashpie from the launcher widget picker, verify data appears after sign-in and workspace load, make task/project changes and confirm the widget refreshes, force-stop/reopen the app and confirm persisted widget data, and verify tapping the widget opens Dashpie. Emulator/CI compilation alone does not replace launcher/device acceptance.
