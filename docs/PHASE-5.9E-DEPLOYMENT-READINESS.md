@@ -266,9 +266,9 @@ This addendum supersedes older operational snapshots where they conflict with th
 
 ### Restore rehearsal disposition
 
-The first portable-checksum attempt (run `53246882493`) passed artifact download, SHA-256/HMAC verification, decryption, archive inventory validation, local Supabase startup, and cleanup, but failed during SQL restore. PR #68 repaired the identified restore-flow defects and passed normal CI. No post-merge restore rehearsal has been run.
+The portable-checksum attempt (run `53246882493`) passed artifact download, SHA-256/HMAC verification, decryption, archive inventory validation, local Supabase startup, and cleanup, but failed during SQL restore. After PR #68 merged, a further workflow-dispatch attempt (run [53250249402](https://github.com/dafi121207-rgb/dashpie/actions/runs/53250249402)) again passed download, integrity checks, decryption, archive validation, and local Supabase startup, then failed during **restore application schema** with the sanitized failure class **database object already exists**. No application data was reported or uploaded. PR #68's normal CI passed, but it did not establish restore compatibility.
 
-The owner explicitly chose to defer further restore rehearsal attempts for the current application-release path to avoid repeated time spent on a non-essential gate. Treat the rehearsal as **deferred / not passed**. Do not automatically re-run it as routine release work. Reopen it only before a future production database change that relies on this recovery evidence, or when the owner explicitly asks to resume recovery validation.
+The owner explicitly chose to stop further restore rehearsal attempts for the current application-release path to avoid repeated time spent on a non-essential gate. Treat the rehearsal as **deferred / not passed**. Do not automatically re-run it as routine release work. Reopen it only before a future production database change that relies on this recovery evidence, or when the owner explicitly asks to resume recovery validation.
 
 This deferral does not establish that the backup can be restored. The SQL backup integrity checks and successful decryption are useful evidence, but they are not a successful restore. The recovery gate remains open for production DDL, proposal backend activation, and any operation that materially increases production recovery risk.
 
