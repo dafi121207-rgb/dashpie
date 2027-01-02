@@ -12,7 +12,7 @@ This is the current operational snapshot for the single-owner Dashpie applicatio
 - The typo release `v.0.2.0` and its tag were removed. The tag-list audit shows only the correct `v0.2.0` tag.
 - Main-branch workflows for the tagged commit passed: CI [53251825734](https://github.com/dafi121207-rgb/dashpie/actions/runs/53251825734), Pages [53251825789](https://github.com/dafi121207-rgb/dashpie/actions/runs/53251825789), Android [53251825790](https://github.com/dafi121207-rgb/dashpie/actions/runs/53251825790), and Windows [53251825743](https://github.com/dafi121207-rgb/dashpie/actions/runs/53251825743).
 - The owner has confirmed Windows installation/uninstallation testing and desktop acceptance, plus Android/PWA device acceptance.
-- The repository audit found no open pull requests and no open issues. The default branch is `main`, and its head matches the v0.2.0 tag commit.
+- Immediately before PR #71 was opened, the repository audit found no pre-existing open pull requests or issues. At that point, `main` matched the v0.2.0 tag commit; PR #71 contains documentation-only updates and does not change the tagged application source.
 
 ### Distribution facts
 
