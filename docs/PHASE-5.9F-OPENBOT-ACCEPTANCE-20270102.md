@@ -51,7 +51,7 @@ The owner-approved direct task/project write grant remains per OAuth client. Pro
 - The MCP Inspector SEP-2352 issuer-stamp warning remains unresolved and is specific to Inspector's stored OAuth credential state.
 - GitHub Pages environment protection has not been verified.
 - Local EXE/APK checksum comparison on the owner's device remains unrecorded.
-- Supabase reports leaked-password protection disabled (feature availability is Pro plan and above according to current Supabase documentation).
+- Supabase reports leaked-password protection disabled. The connected Supabase organization is on the Free plan; current Supabase documentation limits this feature to Pro and above, so an owner-approved plan upgrade is required.
 - Supabase reports multiple permissive SELECT policies on projects/tasks/notes; this is a performance lint warning, not proof of RLS bypass.
 
 Do not mark the full Dashpie project 100% complete until the remaining required gates are explicitly resolved or the owner formally narrows the finalization scope.
