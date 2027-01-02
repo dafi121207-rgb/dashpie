@@ -154,34 +154,494 @@ grant execute on function public.dashpie_mcp_write_project(text,text,integer,jso
 create or replace function private.dashpie_create_project_proposal(
  p_operation text,p_entity_id text,p_base_version integer,p_payload jsonb,p_request_key text
 ) returns jsonb language plpgsql security definer set search_path='' as $$
-declare v_user uuid:=auth.uid(); v_client text:=auth.jwt()->>'client_id'; v_hash text; v_id uuid; v_existing private.dashpie_project_proposals%rowtype;
+declare
+ v_user uuid:=auth.uid();
+ v_client text:=auth.jwt()->>'client_id';
+ v_hash text;
+ v_id uuid;
+ v_existing private.dashpie_project_proposals%rowtype;
 begin
- if v_user is null or not private.is_dashpie_write_oauth_client() then raise exception using errcode='42501',message='MCP project proposal access is not enabled'; end if;
- if p_operation not in ('project.create','project.update') or jsonb_typeof(p_payload) is distinct from 'object' or octet_length(p_payload::text)>8192 then raise exception using errcode='22023',message='Invalid project proposal'; end if;
- if exists(select 1 from jsonb_object_keys(p_payload) k where k <> all(array['name','description','status','priority','startDate','dueDate','archived'])) then raise exception using errcode='22023',message='Unsupported project proposal field'; end if;
+ if v_user is null or not private.is_dashpie_write_oauth_client() then
+  raise exception using errcode='42501',message='MCP project proposal access is not enabled';
+ end if;
+ if v_client is null or p_request_key is null or length(p_request_key) not between 8 and 128 then
+  raise exception using errcode='22023',message='Invalid project proposal identity';
+ end if;
+ if p_operation not in ('project.create','project.update')
+    or jsonb_typeof(p_payload) is distinct from 'object'
+    or octet_length(p_payload::text)>8192 then
+  raise exception using errcode='22023',message='Invalid project proposal';
+ end if;
+ if exists(
+  select 1 from jsonb_object_keys(p_payload) as supplied(key)
+  where supplied.key <> all(array['name','description','status','priority','startDate','dueDate','archived'])
+ ) then
+  raise exception using errcode='22023',message='Unsupported project proposal field';
+ end if;
+
  if p_operation='project.create' then
-  if p_entity_id is not null or coalesce(p_base_version,-1)<>0 or nullif(btrim(p_payload->>'name'),'') is null then raise exception using errcode='22023',message='Invalid project create proposal'; end if;
+  if p_entity_id is not null or coalesce(p_base_version,-1)<>0
+     or jsonb_typeof(p_payload->'name') is distinct from 'string'
+     or nullif(btrim(p_payload->>'name'),'') is null
+     or length(p_payload->>'name')>200 then
+   raise exception using errcode='22023',message='Invalid project create proposal';
+  end if;
  else
-  if p_entity_id is null or p_base_version is null or p_base_version<1 or p_payload='{}'::jsonb then raise exception using errcode='22023',message='Invalid project update proposal'; end if;
-  if not exists(select 1 from public.projects where user_id=v_user and id=p_entity_id and deleted_at is null and version=p_base_version) then raise exception using errcode='40001',message='Project version changed or project not found'; end if;
+  if p_entity_id is null or length(p_entity_id) not between 1 and 128
+     or p_base_version is null or p_base_version<1 or p_payload='{}'::jsonb then
+   raise exception using errcode='22023',message='Invalid project update proposal';
+  end if;
+  if not exists(
+   select 1 from public.projects
+   where user_id=v_user and id=p_entity_id and deleted_at is null and version=p_base_version
+  ) then
+   raise exception using errcode='40001',message='Project version changed or project not found';
+  end if;
  end if;
- v_hash:=encode(extensions.digest(convert_to(p_operation||':'||coalesce(p_entity_id,'')||':'||coalesce(p_base_version,0)::text||':'||p_payload::text,'UTF8'),'sha256'),'hex');
- insert into private.dashpie_project_proposals(user_id,oauth_client_id,request_key,operation,entity_id,base_version,payload_json,payload_hash)
- values(v_user,v_client,p_request_key,p_operation,p_entity_id,p_base_version,p_payload,v_hash)
- on conflict(user_id,oauth_client_id,request_key) do nothing returning id into v_id;
+
+ if p_payload ? 'name' and (
+  jsonb_typeof(p_payload->'name') is distinct from 'string'
+  or length(btrim(p_payload->>'name'))<1
+  or length(p_payload->>'name')>200
+ ) then raise exception using errcode='22023',message='Invalid project name'; end if;
+ if p_payload ? 'description' and (
+  jsonb_typeof(p_payload->'description') is distinct from 'string'
+  or length(p_payload->>'description')>4000
+ ) then raise exception using errcode='22023',message='Invalid project description'; end if;
+ if p_payload ? 'status' and (
+  jsonb_typeof(p_payload->'status') is distinct from 'string'
+  or p_payload->>'status' not in ('Planning','Active','On Hold','Completed')
+ ) then raise exception using errcode='22023',message='Invalid project status'; end if;
+ if p_payload ? 'priority' and (
+  jsonb_typeof(p_payload->'priority') is distinct from 'string'
+  or p_payload->>'priority' not in ('Low','Medium','High')
+ ) then raise exception using errcode='22023',message='Invalid project priority'; end if;
+ if p_payload ? 'archived' and jsonb_typeof(p_payload->'archived') is distinct from 'boolean' then
+  raise exception using errcode='22023',message='Invalid archived flag';
+ end if;
+
+ if p_payload ? 'startDate' then
+  if jsonb_typeof(p_payload->'startDate') is distinct from 'string'
+     or (p_payload->>'startDate')<>'' and (p_payload->>'startDate') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+   raise exception using errcode='22023',message='Invalid project start date';
+  end if;
+  if (p_payload->>'startDate')<>'' then
+   begin
+    perform (p_payload->>'startDate')::date;
+   exception when invalid_datetime_format or datetime_field_overflow then
+    raise exception using errcode='22023',message='Invalid project start date';
+   end;
+  end if;
+ end if;
+ if p_payload ? 'dueDate' then
+  if jsonb_typeof(p_payload->'dueDate') is distinct from 'string'
+     or (p_payload->>'dueDate')<>'' and (p_payload->>'dueDate') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+   raise exception using errcode='22023',message='Invalid project due date';
+  end if;
+  if (p_payload->>'dueDate')<>'' then
+   begin
+    perform (p_payload->>'dueDate')::date;
+   exception when invalid_datetime_format or datetime_field_overflow then
+    raise exception using errcode='22023',message='Invalid project due date';
+   end;
+  end if;
+ end if;
+
+ v_hash:=encode(extensions.digest(convert_to(
+  p_operation||':'||coalesce(p_entity_id,'')||':'||coalesce(p_base_version,0)::text||':'||p_payload::text,'UTF8'
+ ),'sha256'),'hex');
+ insert into private.dashpie_project_proposals(
+  user_id,oauth_client_id,request_key,operation,entity_id,base_version,payload_json,payload_hash
+ ) values (
+  v_user,v_client,p_request_key,p_operation,p_entity_id,p_base_version,p_payload,v_hash
+ )
+ on conflict(user_id,oauth_client_id,request_key) do nothing
+ returning id into v_id;
+
  if v_id is null then
-  select * into v_existing from private.dashpie_project_proposals where user_id=v_user and oauth_client_id=v_client and request_key=p_request_key;
-  if v_existing.payload_hash<>v_hash then raise exception using errcode='22023',message='Request key was already used for a different project proposal'; end if;
-  return jsonb_build_object('proposal_id',v_existing.id,'operation',v_existing.operation,'status',v_existing.status,'expires_at',v_existing.expires_at,'duplicate',true);
+  select * into v_existing
+  from private.dashpie_project_proposals
+  where user_id=v_user and oauth_client_id=v_client and request_key=p_request_key
+  for update;
+  if v_existing.payload_hash<>v_hash then
+   raise exception using errcode='22023',message='Request key was already used for a different project proposal';
+  end if;
+  return jsonb_build_object(
+   'proposal_id',v_existing.id,
+   'operation',v_existing.operation,
+   'status',v_existing.status,
+   'expires_at',v_existing.expires_at,
+   'duplicate',true
+  );
  end if;
- return jsonb_build_object('proposal_id',v_id,'operation',p_operation,'status','pending','expires_at',now()+interval '10 minutes','duplicate',false);
+
+ return jsonb_build_object(
+  'proposal_id',v_id,
+  'operation',p_operation,
+  'status','pending',
+  'expires_at',now()+interval '10 minutes',
+  'duplicate',false
+ );
 end; $$;
 revoke all on function private.dashpie_create_project_proposal(text,text,integer,jsonb,text) from public,anon;
 grant execute on function private.dashpie_create_project_proposal(text,text,integer,jsonb,text) to authenticated;
 create or replace function public.dashpie_create_project_proposal(p_operation text,p_entity_id text,p_base_version integer,p_payload jsonb,p_request_key text)
-returns jsonb language sql security invoker set search_path='' as $$ select private.dashpie_create_project_proposal(p_operation,p_entity_id,p_base_version,p_payload,p_request_key); $$;
+returns jsonb language sql security invoker set search_path='' as $$
+ select private.dashpie_create_project_proposal(p_operation,p_entity_id,p_base_version,p_payload,p_request_key);
+$$;
 revoke all on function public.dashpie_create_project_proposal(text,text,integer,jsonb,text) from public,anon;
 grant execute on function public.dashpie_create_project_proposal(text,text,integer,jsonb,text) to authenticated;
+
+
+-- Owner-only project proposal review. MCP may submit a proposal but cannot list,
+-- approve, reject, or materialize it.
+create or replace function private.dashpie_list_project_proposals(p_limit integer default 50)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_limit integer := greatest(1, least(coalesce(p_limit, 50), 50));
+begin
+  if v_user_id is null
+     or not private.is_dashpie_owner()
+     or (auth.jwt() ->> 'client_id') is not null then
+    raise exception using errcode = '42501', message = 'Direct Dashpie owner session required';
+  end if;
+
+  with expired as (
+    update private.dashpie_project_proposals
+    set status = 'expired', decided_at = now()
+    where user_id = v_user_id
+      and status = 'pending'
+      and expires_at <= now()
+    returning id, operation, oauth_client_id
+  )
+  insert into public.audit_events (
+    user_id, actor, action, entity_type, entity_id, metadata_json
+  )
+  select v_user_id, 'owner', 'mcp.project_proposal.expired', 'project_proposal', id::text,
+    jsonb_build_object(
+      'operation', operation,
+      'oauth_client_id', oauth_client_id,
+      'outcome', 'expired'
+    )
+  from expired;
+
+  return (
+    select jsonb_build_object(
+      'proposals',
+      coalesce(
+        jsonb_agg(
+          jsonb_build_object(
+            'id', proposal.id,
+            'operation', proposal.operation,
+            'entity_id', proposal.entity_id,
+            'result_entity_id', proposal.result_entity_id,
+            'base_version', proposal.base_version,
+            'payload_json', proposal.payload_json,
+            'oauth_client_id', proposal.oauth_client_id,
+            'status', proposal.status,
+            'expires_at', proposal.expires_at,
+            'created_at', proposal.created_at,
+            'decided_at', proposal.decided_at,
+            'applied_at', proposal.applied_at
+          ) order by proposal.created_at desc
+        ),
+        '[]'::jsonb
+      )
+    )
+    from (
+      select *
+      from private.dashpie_project_proposals
+      where user_id = v_user_id
+      order by created_at desc
+      limit v_limit
+    ) proposal
+  );
+end;
+$$;
+
+revoke all on function private.dashpie_list_project_proposals(integer) from public, anon;
+grant execute on function private.dashpie_list_project_proposals(integer) to authenticated;
+
+create or replace function private.dashpie_decide_project_proposal(
+  p_proposal_id uuid,
+  p_decision text,
+  p_device_id text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_proposal private.dashpie_project_proposals%rowtype;
+  v_entity_id text;
+  v_project_version integer;
+  v_project_deleted_at timestamptz;
+  v_hash text;
+  v_sync_result jsonb;
+  v_mutation_result jsonb;
+  v_mutation_id text;
+  v_mutation_status text;
+  v_error_code text;
+  v_outcome text;
+begin
+  if v_user_id is null
+     or not private.is_dashpie_owner()
+     or (auth.jwt() ->> 'client_id') is not null then
+    raise exception using errcode = '42501', message = 'Direct Dashpie owner session required';
+  end if;
+
+  if p_proposal_id is null or p_decision is null or p_decision not in ('approve', 'reject') then
+    raise exception using errcode = '22023', message = 'Invalid project proposal decision';
+  end if;
+
+  if p_device_id is null or length(btrim(p_device_id)) < 8 or length(btrim(p_device_id)) > 128 then
+    raise exception using errcode = '22023', message = 'Valid active Dashpie device id required';
+  end if;
+
+  select *
+  into v_proposal
+  from private.dashpie_project_proposals
+  where id = p_proposal_id
+    and user_id = v_user_id
+  for update;
+
+  if not found then
+    raise exception using errcode = 'P0002', message = 'Project proposal not found';
+  end if;
+
+  if v_proposal.status <> 'pending' then
+    return jsonb_build_object(
+      'proposal_id', v_proposal.id,
+      'status', v_proposal.status,
+      'duplicate', true,
+      'operation', v_proposal.operation
+    );
+  end if;
+
+  if v_proposal.expires_at <= now() then
+    update private.dashpie_project_proposals
+    set status = 'expired', decided_at = now()
+    where id = v_proposal.id and user_id = v_user_id;
+
+    insert into public.audit_events (
+      user_id, actor, action, entity_type, entity_id, metadata_json
+    ) values (
+      v_user_id, 'owner', 'mcp.project_proposal.expired', 'project_proposal', v_proposal.id::text,
+      jsonb_build_object(
+        'operation', v_proposal.operation,
+        'oauth_client_id', v_proposal.oauth_client_id,
+        'outcome', 'expired'
+      )
+    );
+
+    return jsonb_build_object('proposal_id', v_proposal.id, 'status', 'expired', 'duplicate', false);
+  end if;
+
+  if p_decision = 'reject' then
+    update private.dashpie_project_proposals
+    set status = 'rejected', decided_at = now()
+    where id = v_proposal.id and user_id = v_user_id;
+
+    insert into public.audit_events (
+      user_id, actor, action, entity_type, entity_id, metadata_json
+    ) values (
+      v_user_id, 'owner', 'mcp.project_proposal.rejected', 'project_proposal', v_proposal.id::text,
+      jsonb_build_object(
+        'operation', v_proposal.operation,
+        'oauth_client_id', v_proposal.oauth_client_id,
+        'outcome', 'rejected'
+      )
+    );
+
+    return jsonb_build_object('proposal_id', v_proposal.id, 'status', 'rejected', 'duplicate', false);
+  end if;
+
+  -- The proposal payload and target are immutable from the API perspective.
+  -- Recompute the digest before applying to detect privileged/out-of-band edits.
+  v_hash := encode(extensions.digest(convert_to(
+    v_proposal.operation || ':' || coalesce(v_proposal.entity_id, '') || ':' ||
+    v_proposal.base_version::text || ':' || v_proposal.payload_json::text,
+    'UTF8'
+  ), 'sha256'), 'hex');
+
+  if v_hash <> v_proposal.payload_hash then
+    update private.dashpie_project_proposals
+    set status = 'failed', decided_at = now()
+    where id = v_proposal.id and user_id = v_user_id;
+
+    insert into public.audit_events (
+      user_id, actor, action, entity_type, entity_id, metadata_json
+    ) values (
+      v_user_id, 'owner', 'mcp.project_proposal.integrity_failed', 'project_proposal', v_proposal.id::text,
+      jsonb_build_object(
+        'operation', v_proposal.operation,
+        'oauth_client_id', v_proposal.oauth_client_id,
+        'outcome', 'failed',
+        'reason', 'payload_hash_mismatch'
+      )
+    );
+
+    return jsonb_build_object(
+      'proposal_id', v_proposal.id,
+      'status', 'failed',
+      'error_code', 'payload_integrity',
+      'duplicate', false
+    );
+  end if;
+
+  if v_proposal.operation = 'project.update' then
+    select version, deleted_at
+    into v_project_version, v_project_deleted_at
+    from public.projects
+    where user_id = v_user_id
+      and id = v_proposal.entity_id
+    for update;
+
+    if not found or v_project_deleted_at is not null
+       or v_project_version is distinct from v_proposal.base_version then
+      update private.dashpie_project_proposals
+      set status = 'conflict', decided_at = now()
+      where id = v_proposal.id and user_id = v_user_id;
+
+      insert into public.audit_events (
+        user_id, actor, action, entity_type, entity_id, metadata_json
+      ) values (
+        v_user_id, 'owner', 'mcp.project_proposal.conflict', 'project_proposal', v_proposal.id::text,
+        jsonb_build_object(
+          'operation', v_proposal.operation,
+          'oauth_client_id', v_proposal.oauth_client_id,
+          'outcome', 'conflict',
+          'reason', case
+            when v_project_version is null then 'project_unavailable'
+            when v_project_deleted_at is not null then 'project_deleted'
+            else 'project_version_changed'
+          end
+        )
+      );
+
+      return jsonb_build_object(
+        'proposal_id', v_proposal.id,
+        'status', 'conflict',
+        'error_code', 'project_version_changed',
+        'duplicate', false
+      );
+    end if;
+
+    v_entity_id := v_proposal.entity_id;
+  else
+    v_entity_id := extensions.gen_random_uuid()::text;
+  end if;
+
+  v_mutation_id := 'mcp-project-proposal-' || replace(v_proposal.id::text, '-', '');
+
+  begin
+    v_sync_result := private.dashpie_push_mutations(
+      btrim(p_device_id),
+      jsonb_build_array(jsonb_build_object(
+        'clientMutationId', v_mutation_id,
+        'entityType', 'project',
+        'entityId', v_entity_id,
+        'operation', case when v_proposal.operation = 'project.create' then 'create' else 'update' end,
+        'baseVersion', v_proposal.base_version,
+        'payload', v_proposal.payload_json
+      ))
+    );
+
+    v_mutation_result := v_sync_result -> 'results' -> 0;
+    v_mutation_status := v_mutation_result ->> 'status';
+    v_error_code := v_mutation_result ->> 'errorCode';
+  exception
+    when others then
+      v_error_code := sqlstate;
+      v_mutation_status := 'error';
+  end;
+
+  if v_mutation_status = 'applied' then
+    update private.dashpie_project_proposals
+    set status = 'applied',
+        result_entity_id = v_entity_id,
+        decided_at = now(),
+        applied_at = now()
+    where id = v_proposal.id and user_id = v_user_id;
+    v_outcome := 'applied';
+  elsif v_mutation_status = 'conflict' then
+    update private.dashpie_project_proposals
+    set status = 'conflict', decided_at = now()
+    where id = v_proposal.id and user_id = v_user_id;
+    v_outcome := 'conflict';
+  else
+    update private.dashpie_project_proposals
+    set status = 'failed', decided_at = now()
+    where id = v_proposal.id and user_id = v_user_id;
+    v_outcome := 'failed';
+  end if;
+
+  insert into public.audit_events (
+    user_id, actor, action, entity_type, entity_id, metadata_json
+  ) values (
+    v_user_id,
+    'owner',
+    case when v_outcome = 'applied'
+      then 'mcp.project_proposal.approved'
+      else 'mcp.project_proposal.approval_failed'
+    end,
+    'project_proposal',
+    v_proposal.id::text,
+    jsonb_build_object(
+      'operation', v_proposal.operation,
+      'oauth_client_id', v_proposal.oauth_client_id,
+      'outcome', v_outcome,
+      'error_code', case when v_outcome = 'applied' then null else v_error_code end,
+      'entity_id', case when v_outcome = 'applied' then v_entity_id else null end
+    )
+  );
+
+  return jsonb_build_object(
+    'proposal_id', v_proposal.id,
+    'status', v_outcome,
+    'entity_id', case when v_outcome = 'applied' then v_entity_id else null end,
+    'error_code', case when v_outcome = 'applied' then null else v_error_code end,
+    'duplicate', false
+  );
+end;
+$$;
+
+revoke all on function private.dashpie_decide_project_proposal(uuid, text, text) from public, anon;
+grant execute on function private.dashpie_decide_project_proposal(uuid, text, text) to authenticated;
+
+create or replace function public.dashpie_list_project_proposals(p_limit integer default 50)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.dashpie_list_project_proposals(p_limit);
+$$;
+
+create or replace function public.dashpie_decide_project_proposal(
+  p_proposal_id uuid,
+  p_decision text,
+  p_device_id text
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.dashpie_decide_project_proposal(p_proposal_id, p_decision, p_device_id);
+$$;
+
+revoke all on function public.dashpie_list_project_proposals(integer) from public, anon;
+revoke all on function public.dashpie_decide_project_proposal(uuid, text, text) from public, anon;
+grant execute on function public.dashpie_list_project_proposals(integer) to authenticated;
+grant execute on function public.dashpie_decide_project_proposal(uuid, text, text) to authenticated;
 
 -- Extend the canonical sync RPC's OAuth capability guard to accept only a matching
 -- task-write OR project-write ledger row. No generic OAuth mutation is permitted.
@@ -244,12 +704,12 @@ v_entity_type not in ('task','project')
            )
 $new$;
 begin
- -- pg_get_functiondef may normalize indentation differently across PostgreSQL
- -- versions. Compare and replace whitespace-normalized fragments so this
- -- migration remains deterministic without weakening the exact guard match.
- v_def := regexp_replace(pg_get_functiondef('private.dashpie_push_mutations(text,jsonb)'::regprocedure), '[[:space:]]+', ' ', 'g');
- v_old := regexp_replace(v_old, '[[:space:]]+', ' ', 'g');
- v_new := regexp_replace(v_new, '[[:space:]]+', ' ', 'g');
+ -- pg_get_functiondef may normalize horizontal indentation across PostgreSQL
+ -- versions. Collapse spaces/tabs only; preserve line breaks so SQL line comments
+ -- cannot swallow the remainder of this security-definer function.
+ v_def := regexp_replace(pg_get_functiondef('private.dashpie_push_mutations(text,jsonb)'::regprocedure), '[[:blank:]]+', ' ', 'g');
+ v_old := regexp_replace(v_old, '[[:blank:]]+', ' ', 'g');
+ v_new := regexp_replace(v_new, '[[:blank:]]+', ' ', 'g');
  if strpos(v_def,v_old)=0 then
   raise exception 'Dashpie MCP sync capability guard changed; refusing to extend project write access';
  end if;
