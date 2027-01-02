@@ -68,6 +68,8 @@ export function AppShell({
   children: ReactNode;
 }) {
   const [sidebarPinned, setSidebarPinned] = useState(false);
+  const [sidebarHovered, setSidebarHovered] = useState(false);
+  const sidebarExpanded = sidebarPinned || sidebarHovered;
   const SyncIcon =
     syncStatus === 'offline'
       ? WifiOff
@@ -141,8 +143,15 @@ export function AppShell({
         </div>
       </header>
 
-      <div className="shell-body">
-        <aside className={`utility-rail ${sidebarPinned ? 'is-pinned' : ''}`} aria-label="Workspace navigation">
+      <div className={"shell-body" + (sidebarExpanded ? " has-expanded-sidebar" : "")}>
+        <aside
+  className={"utility-rail" + (sidebarPinned ? " is-pinned" : "")}
+  aria-label="Workspace navigation"
+  onMouseEnter={() => setSidebarHovered(true)}
+  onMouseLeave={() => setSidebarHovered(false)}
+  onFocusCapture={() => setSidebarHovered(true)}
+  onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSidebarHovered(false); }}
+>
           <div className="rail-layout">
             <div className="rail-brand">
               <span className="rail-brand-mark"><DashpieLogo size={27} /></span>
