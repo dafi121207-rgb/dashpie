@@ -17,6 +17,8 @@ The same HTTPS endpoint is used by all clients. Do not create one endpoint per A
 
 ## Client compatibility
 
+The configurations below are documented compatibility paths, not completed live sign-in tests. The production endpoint and OAuth client-registration settings still need to be exercised from each client after DCR is enabled. Do not treat an individual client as validated until its own OAuth sign-in and read/write test succeeds.
+
 ### Claude (Claude web, Claude Desktop, Cowork)
 
 Claude supports custom remote MCP connectors, including OAuth sign-in. For an individual account, open **Customize → Connectors → Add → Custom → Web**, enter the MCP endpoint above, choose OAuth sign-in, and select **Register automatically (DCR)** when asked how Claude should identify its OAuth client. Then sign in to Dashpie and approve the named application.
