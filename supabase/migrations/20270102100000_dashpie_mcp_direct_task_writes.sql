@@ -148,6 +148,25 @@ begin
 end;
 $migration$;
 
+-- Proposal fallback tools also require an OAuth write client, not the direct
+-- owner-session predicate which deliberately rejects OAuth client tokens.
+do $migration$
+declare
+  v_definition text;
+  v_owner_guard text := 'if v_user_id is null or not private.is_dashpie_owner() then';
+  v_owner_guard_replacement text := 'if v_user_id is null or not private.is_dashpie_write_oauth_client() then';
+begin
+  v_definition := pg_get_functiondef(
+    'private.dashpie_create_task_proposal(text,text,integer,jsonb,text)'::regprocedure
+  );
+  if strpos(v_definition, v_owner_guard) = 0 then
+    raise exception 'Dashpie task proposal RPC definition changed; refusing to patch OAuth owner boundary';
+  end if;
+  v_definition := replace(v_definition, v_owner_guard, v_owner_guard_replacement);
+  execute v_definition;
+end;
+$migration$;
+
 -- The owner manages per-client permissions from Dashpie's Authorized Applications
 -- screen. Enable turns on both existing read tools and direct task write tools.
 create or replace function private.dashpie_set_mcp_client_access(
@@ -325,7 +344,7 @@ begin
     raise exception using errcode = '22023', message = 'Invalid MCP task-write identity';
   end if;
 
-  if p_operation not in ('task.create', 'task.update')
+  if p_operation is null or p_operation not in ('task.create', 'task.update')
      or jsonb_typeof(p_payload) is distinct from 'object'
      or octet_length(p_payload::text) > 8192 then
     raise exception using errcode = '22023', message = 'Invalid MCP task-write payload';
