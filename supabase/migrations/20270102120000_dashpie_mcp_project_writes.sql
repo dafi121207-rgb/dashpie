@@ -109,8 +109,20 @@ begin
   if p_payload ? 'dueDate' and (jsonb_typeof(p_payload->'dueDate') is distinct from 'string' or (p_payload->>'dueDate')<>'' and (p_payload->>'dueDate') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') then
     raise exception using errcode='22023',message='Invalid project due date';
   end if;
-  if p_payload ? 'startDate' and p_payload->>'startDate'<>'' then perform (p_payload->>'startDate')::date; end if;
-  if p_payload ? 'dueDate' and p_payload->>'dueDate'<>'' then perform (p_payload->>'dueDate')::date; end if;
+  if p_payload ? 'startDate' and p_payload->>'startDate'<>'' then
+    begin
+      perform (p_payload->>'startDate')::date;
+    exception when invalid_datetime_format or datetime_field_overflow then
+      raise exception using errcode='22023',message='Invalid project start date';
+    end;
+  end if;
+  if p_payload ? 'dueDate' and p_payload->>'dueDate'<>'' then
+    begin
+      perform (p_payload->>'dueDate')::date;
+    exception when invalid_datetime_format or datetime_field_overflow then
+      raise exception using errcode='22023',message='Invalid project due date';
+    end;
+  end if;
 
   v_hash:=encode(extensions.digest(convert_to(p_operation||':'||coalesce(p_entity_id,'')||':'||coalesce(p_base_version,0)::text||':'||p_payload::text,'UTF8'),'sha256'),'hex');
   insert into private.dashpie_mcp_project_writes(user_id,oauth_client_id,request_key,operation,entity_id,payload_hash)
