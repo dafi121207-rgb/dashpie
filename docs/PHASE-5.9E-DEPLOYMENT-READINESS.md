@@ -3,6 +3,8 @@
 **Status:** preparation-only. This document and its review PR do not deploy code, apply hosted migrations, change OAuth settings, create/enable a write grant, or mutate production data.  
 **Snapshot date:** 2027-01-01 (Asia/Jakarta). Recheck every live/control-plane item immediately before a separately authorized rollout.
 
+> **Historical snapshot notice:** The analysis below was written before the 2027-01-02 production deployment of PR #75. Statements below that say MCP is v2/read-only, project-write migrations are absent, or production deployment is unauthorized describe the earlier snapshot only. The superseding live state is recorded at the end of this document.
+
 ## 1. Verified repository and CI state
 
 The release work is stacked and must be accepted in dependency order:
@@ -288,3 +290,32 @@ As of 2027-01-02:
 - Public installer release remains gated by explicit approval of the exact version tag and tagged-release artifact verification (see `docs/PHASE-6-RELEASES.md`).
 - Phase 5.9B/5.9C remain unactivated in production. Keep the write-client grant disabled/empty.
 - Do not treat the deferred restore rehearsal as completed. Keep all production rollout gates and separate approval requirements intact.
+
+
+## Superseding live deployment and acceptance addendum — 2027-01-02
+
+The 2027-01-01 preparation-only snapshot above is retained as historical evidence. It is no longer the current production-state description.
+
+### Approved changes since the snapshot
+
+- PR [#75](https://github.com/dafi121207-rgb/dashpie/pull/75) was squash-merged to `main` at `1bc0b02126dc1e822e17bff716d354dedf6a7db5`.
+- The production migration `dashpie_mcp_project_writes` is recorded in the remote migration ledger as `20270102101604`.
+- Supabase Edge Function `dashpie-mcp` is ACTIVE v4 and contains the project read/create/update and owner-reviewed project proposal tools, alongside the existing tools.
+- The OpenBot OAuth client has active owner consent and MCP read/write grants. OAuth Server is ON; Dynamic Client Registration remains OFF.
+- Owner-confirmed live OpenBot acceptance passed: tool refresh/discovery, `dashpie_get_project`, `dashpie_create_project`, `dashpie_update_project`, and synchronization of create/update changes to Dashpie mobile.
+- PR #75's main-branch checks succeeded for Supabase MCP, CI, Pages, database baseline, Android, and Windows.
+- Documentation reconciliation PR [#76](https://github.com/dafi121207-rgb/dashpie/pull/76) was merged at `afdecb3b3aa04c02d8a29af4517c81ba90932549`.
+
+### Current live controls and remaining operational gates
+
+- The full isolated encrypted-backup restore rehearsal remains **deferred / not passed** by owner decision. Do not automatically repeat it. Integrity and decryption checks are not a successful restore.
+- Because recovery validation remains incomplete, no additional production DDL or Auth/OAuth control-plane changes are implied by this documentation update. Treat any future such change as a separate owner-approved rollout with a reviewed rollback plan.
+- The connected Supabase organization is on the **Free** plan. Supabase reports leaked-password protection disabled; the current Supabase password-security documentation limits this feature to Pro and above.
+- Supabase reports multiple permissive SELECT policies on `public.projects`, `public.tasks`, and `public.notes`. This is a performance lint warning, not evidence of an RLS bypass; no policy consolidation was applied.
+- The critical-severity Supabase advisor query returned zero findings; no health warnings were returned.
+- GitHub Pages environment protection remains unverified.
+- The actual EXE and APK downloaded on the owner's device have not been compared locally with `SHA256SUMS.txt`.
+- MCP Inspector's SEP-2352 issuer-stamp warning remains an Inspector-specific gap. The production-validated client is OpenBot; do not conflate the Inspector warning with the successful OpenBot acceptance.
+- The temporary `MCP Project Write Test` project remains in the owner's workspace. No project-delete tool exists and no cleanup is claimed.
+
+**Current disposition:** MCP project write is live and accepted through OpenBot. The full Dashpie deployment-readiness phase remains partially open because the backup restore gate and other operational checks have not all passed. The 2027-01-01 preparation-only language above must not be used to infer the current v4 production deployment state.
