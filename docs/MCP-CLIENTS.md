@@ -92,9 +92,9 @@ Every AI product registers as a separate OAuth client and gets its own `client_i
 1. Complete the OAuth sign-in and approve the application on the Dashpie consent page.
 2. In Dashpie, open **Settings → Authorized Applications**.
 3. Find the application by its displayed name and client ID.
-4. Enable **MCP read + task write** only for applications you trust.
+4. Enable **MCP read + task/project write** only for applications you trust.
 
-The per-client switch enables workspace reads and direct task create/update for that client. It does not expose task deletion or bulk destructive operations. Revoking the OAuth grant or switching MCP access off blocks that client's future calls.
+The per-client switch enables workspace reads and direct task/project create/update for that client. It does not expose task/project deletion or bulk destructive operations. Project proposals can also be submitted for owner review; approval or rejection happens only inside the signed-in Dashpie owner workspace, never through MCP. Revoking the OAuth grant or switching MCP access off blocks that client's future calls.
 
 Keep separate clients for Claude, Gemini CLI, and OpenBot. This lets the owner disable or revoke one AI product without disconnecting the others.
 
