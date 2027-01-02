@@ -62,7 +62,7 @@ export function OAuthGrantsModal({
     try {
       await onSetAccess(clientId, enabled);
       setNotice(enabled
-        ? 'Akses baca dan pembuatan/pembaruan task MCP diaktifkan untuk aplikasi ini.'
+        ? 'Akses baca serta pembuatan/pembaruan task dan project MCP diaktifkan untuk aplikasi ini.'
         : 'Akses MCP aplikasi ini dinonaktifkan.');
       await refresh();
     } catch (cause) {
@@ -130,7 +130,7 @@ export function OAuthGrantsModal({
 
                       <span className="muted-text mono">{clientId}</span>
                       <span className={writeEnabled ? 'pill-badge tone-lime' : 'pill-badge'}>
-                        {writeEnabled ? 'MCP baca + task write aktif' : 'MCP write nonaktif'}
+                        {writeEnabled ? 'MCP baca + task/project write aktif' : 'MCP write nonaktif'}
                       </span>
                     </div>
                   </div>
@@ -143,7 +143,7 @@ export function OAuthGrantsModal({
                     >
                       {accessBusyId === clientId
                         ? 'Menyimpan…'
-                        : writeEnabled ? 'Nonaktifkan MCP' : 'Aktifkan MCP baca + task write'}
+                        : writeEnabled ? 'Nonaktifkan MCP' : 'Aktifkan MCP baca + task/project write'}
                     </button>
                     {confirmingId === clientId ? (
                       <div className="device-confirm">
@@ -162,7 +162,7 @@ export function OAuthGrantsModal({
             })}
           </div>
         )}
-        <p className="muted-text device-safety-note">Aktifkan akses MCP satu kali untuk aplikasi yang kamu percayai. Setelah aktif, aplikasi dapat membaca workspace serta membuat dan memperbarui task. Penghapusan task tidak disediakan lewat MCP. Mencabut OAuth grant akan menghentikan akses aplikasi.</p>
+        <p className="muted-text device-safety-note">Aktifkan akses MCP hanya untuk aplikasi yang kamu percayai. Setelah aktif, aplikasi dapat membaca workspace serta membuat dan memperbarui task dan project. Penghapusan task maupun project tidak disediakan lewat MCP. Mencabut OAuth grant akan menghentikan akses aplikasi.</p>
       </div>
     </div>
   );

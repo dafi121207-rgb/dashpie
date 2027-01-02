@@ -13,7 +13,7 @@ export type TaskProposalStatus =
 
 export interface TaskProposal {
   id: string;
-  operation: 'task.create' | 'task.update';
+  operation: 'task.create' | 'task.update' | 'project.create' | 'project.update';
   entity_id: string | null;
   result_entity_id: string | null;
   base_version: number;
@@ -71,22 +71,22 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
 }
 
 export async function listTaskProposals(): Promise<TaskProposal[]> {
-  const result = await rpc<{ proposals?: TaskProposal[] }>(
-    'dashpie_list_task_proposals',
-    { p_limit: 50 },
-  );
-
-  if (!Array.isArray(result.proposals)) {
+  const [tasks, projects] = await Promise.all([
+    rpc<{ proposals?: TaskProposal[] }>('dashpie_list_task_proposals', { p_limit: 50 }),
+    rpc<{ proposals?: TaskProposal[] }>('dashpie_list_project_proposals', { p_limit: 50 }),
+  ]);
+  if (!Array.isArray(tasks.proposals) || !Array.isArray(projects.proposals)) {
     throw new Error('Respons daftar proposal tidak valid.');
   }
-
-  return result.proposals;
+  return [...tasks.proposals, ...projects.proposals]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 export async function decideTaskProposal(
   proposalId: string,
   decision: 'approve' | 'reject',
   deviceId: string,
+  operation: TaskProposal['operation'],
 ): Promise<TaskProposalDecision> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(proposalId)) {
     throw new Error('ID proposal tidak valid.');
@@ -96,7 +96,8 @@ export async function decideTaskProposal(
     throw new Error('Perangkat Dashpie yang aktif tidak valid. Silakan sinkronkan ulang perangkat ini.');
   }
 
-  return rpc<TaskProposalDecision>('dashpie_decide_task_proposal', {
+  const projectProposal = operation.startsWith('project.');
+  return rpc<TaskProposalDecision>(projectProposal ? 'dashpie_decide_project_proposal' : 'dashpie_decide_task_proposal', {
     p_proposal_id: proposalId,
     p_decision: decision,
     p_device_id: deviceId.trim(),
