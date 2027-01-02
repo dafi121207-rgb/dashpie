@@ -28,20 +28,20 @@ The Android Gradle configuration accepts `dashpieVersionName` and `dashpieVersio
 - The workflow does not deploy Supabase migrations, deploy Edge Functions, change OAuth/DCR, enable write grants, or write production task data.
 - GitHub Release assets are the durable distribution channel. Temporary Actions artifacts are only intermediate files with short retention.
 
-## Verification still required
+## Release verification checklist (updated 2027-01-02)
 
-- [ ] Obtain explicit owner approval for the exact version tag to publish; pushing a matching tag immediately triggers public release publication.
-- [ ] Run the workflow from that real version tag and confirm all four Android signing secrets are present and valid without exposing their values.
-- [ ] Confirm Windows and Android release jobs succeed from the same tag and the publish job creates the expected assets.
-- [ ] Download the published EXE and APK from the GitHub Release and verify `SHA256SUMS.txt`.
-- [x] Complete physical Windows application acceptance (owner-confirmed 2027-01-01): tray behavior, test notification, offline/reconnect, autostart and Supabase sync. This does not replace tagged-release artifact installation/checksum verification. The Windows installer remains unsigned until Authenticode signing is separately configured.
+- [x] Obtain explicit owner approval for the exact version tag: `v0.2.0` (owner-approved 2027-01-02).
+- [x] Run the workflow from the approved tag; the signed Android build completed successfully after validating the configured signing secrets.
+- [x] Confirm Windows and Android release jobs succeed from the same tag and the publish job creates the GitHub Release (run `53254459864`; all three jobs succeeded).
+- [ ] Independently compare the locally downloaded EXE and APK hashes with `SHA256SUMS.txt`. GitHub reports SHA-256 digests for all five uploaded assets and the manifest was generated and attached, but a local-file comparison is not recorded here.
+- [x] Complete owner-confirmed Windows application acceptance, including installation/uninstallation and desktop behavior. The Windows installer remains unsigned until Authenticode signing is separately configured.
 
 Completed acceptance and documentation:
 - [x] Owner-confirmed physical Android and PWA validation is complete (recorded in PR #46).
 - [x] Add end-user installation instructions for Windows EXE, Android APK, and browser-installed PWA, including checksum and unsigned-installer guidance (PR #47; see `docs/INSTALLATION.md`).
 - [x] Windows CI installer packaging and automated install/launch/uninstall smoke test passed on the main-branch build before this documentation update.
 
-## Current status
+## Historical status before the 2027-01-02 public release (superseded below)
 
 The tag-triggered workflow and version metadata support are merged into `main` by PR #44 (merge commit `a6f2ef485dae57e56abf765b1e150559049cb177`). PR #46 records owner-confirmed Android/PWA physical acceptance. PR #47 adds the end-user installation guide and updates the README. The PR #47 merge commit is `1c6044e96ae58ff7e4ff50244c9d9c957debbe85`.
 
@@ -70,4 +70,22 @@ The owner has confirmed physical Windows acceptance (tray, notifications, offlin
 
 The encrypted restore rehearsal was explicitly deferred for the current application-release path after repeated failures. Runs [53236013898](https://github.com/dafi121207-rgb/dashpie/actions/runs/53236013898), [53246882493](https://github.com/dafi121207-rgb/dashpie/actions/runs/53246882493), and the post-PR-#68 attempt [53250249402](https://github.com/dafi121207-rgb/dashpie/actions/runs/53250249402) did not complete a successful database restore. The latest run failed during application-schema restore because a database object already existed in the disposable local Supabase stack. The owner has chosen to stop retrying this workflow for the current application-release path. This deferral is **not** evidence of recoverability and does not close the separate Phase 5.9E recovery gate for future production DDL or write activation.
 
-No version tag or GitHub Release has been created. Pushing a matching `vX.Y.Z` tag automatically triggers public release publication, so the exact tag still requires explicit owner approval.
+This was the pre-release snapshot. The current release outcome is recorded in the addendum below.
+
+
+## Current release status — 2027-01-02
+
+The owner approved the exact tag `v0.2.0`. GitHub Release [Dashpie v0.2.0](https://github.com/dafi121207-rgb/dashpie/releases/tag/v0.2.0) was published from commit `4c90478dabf9b0d8f3e00aca63b941bd48719db4`.
+
+The tag-triggered workflow [53254459864](https://github.com/dafi121207-rgb/dashpie/actions/runs/53254459864) completed successfully:
+- **Build Windows installer:** success; produced `Dashpie-Setup-v0.2.0-unsigned.exe` and its SHA-256 sidecar.
+- **Build signed Android APK:** success; validated signing configuration, produced `Dashpie-v0.2.0-android.apk`, verified the APK signature and generated its SHA-256 sidecar.
+- **Publish GitHub Release:** success; generated `SHA256SUMS.txt` and uploaded all five assets.
+
+The Release API confirms all five assets are uploaded and exposes a SHA-256 digest for each. The combined manifest is published. A local-file comparison against the manifest is still recommended before installing or redistributing a separately downloaded copy. Do not describe the Windows EXE as Authenticode-signed.
+
+The typo release `v.0.2.0` and its Git tag were removed. A fresh tag-list audit showed only `v0.2.0`; the correct release and assets remain intact.
+
+The standard main-branch workflows for the release commit also succeeded: CI `53251825734`, Pages `53251825789`, Android Build `53251825790`, and Windows Desktop Build `53251825743`.
+
+The encrypted restore rehearsal remains **deferred / not passed** by owner decision; do not rerun it as routine release work. This Phase 6 release completion does not authorize production schema migrations, Edge Function deployment, OAuth/DCR changes, MCP write grants, or positive production task writes.
