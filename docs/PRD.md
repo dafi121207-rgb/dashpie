@@ -207,8 +207,8 @@ Do not start phases 3–5 while the data model and sync invariants are still uns
 - A device can be revoked without exposing another user's data (the first version only has one owner).
 - MCP reads only the owner's data and write tools are scoped and auditable.
 - No AI client is required to launch or operate Dashpie.
-- Android and Windows builds are signed and checksums are published.
-- Backup export and restore are tested before any destructive migration.
+- Android release APK is signed and checksummed. The current personal-use Windows installer is published with SHA-256 but is not Authenticode-signed; this is an accepted distribution limitation.
+- Backup export/import and integrity checks are tested. A full isolated restore rehearsal remains deferred for ordinary use and is required before a major destructive database migration.
 
 ## 11. Budget and operational constraints
 

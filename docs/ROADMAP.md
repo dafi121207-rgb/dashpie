@@ -148,4 +148,17 @@ GitHub Releases are the durable installer distribution channel; GitHub Actions a
 - [ ] **Auth security setting:** Supabase reports leaked-password protection disabled. The connected Supabase organization is on the Free plan, while current Supabase documentation limits this feature to Pro and above. Clearing this warning requires an owner-approved plan upgrade; it cannot be enabled on the current Free plan.
 - [ ] **Policy performance lint:** Supabase reports multiple permissive SELECT policies on `public.projects`, `public.tasks`, and `public.notes`. This is a performance warning, not evidence of an RLS bypass. Any policy consolidation requires a reviewed migration and local regression acceptance; no production DDL was performed in this phase.
 
-The project is not marked 100% complete while the recovery gate and other unverified operational items remain open.
+Historical checklist disposition before the owner narrowed the release scope. Superseded by the final functional-scope acceptance below; the recovery rehearsal remains deferred / not passed but is no longer a blocker for everyday single-owner use.
+
+
+## Final functional-scope acceptance — 2027-01-02
+
+- [x] Personal PWA core: dashboard/widgets, project/task/note CRUD, search, deadlines, local persistence and backup import/export.
+- [x] Offline-first sync: durable outbox, idempotent retries, conflict preservation/resolution, device recovery and cross-device tests.
+- [x] Windows desktop: Tauri app, tray lifecycle, notifications, autostart, installer and owner-confirmed device acceptance.
+- [x] Android: Capacitor app, signed release APK, platform behavior tests and owner-confirmed Android/PWA acceptance.
+- [x] Release automation: v0.2.0 published; Windows/Android release jobs, APK signature verification and SHA-256 manifest succeeded.
+- [x] Chosen MCP client: OpenBot v4 project read/create/update acceptance and task-proposal path exercised; changes synchronized to Dashpie mobile.
+- [x] Post-merge regression: main CI, Pages deployment, Windows build and Android build all succeeded on commit `1a581b39d3592ad9cf92243fb08a212bcde774de`.
+
+**Functional roadmap status: 100% complete for the owner-approved single-user scope.** The full isolated backup restore rehearsal remains deferred / not passed; run it before a major destructive database migration. Inspector-only SEP-2352, Pages environment protection, local checksum re-comparison, the paid leaked-password option, and RLS performance lint are non-blocking operational follow-ups. See `docs/FINALIZATION-STATUS-2027-01-02.md` for the evidence and boundaries.
