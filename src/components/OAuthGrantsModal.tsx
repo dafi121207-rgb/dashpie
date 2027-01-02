@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AppWindow, AlertTriangle, CheckCircle2, LoaderCircle, ShieldCheck, X } from 'lucide-react';
-import type { OAuthGrant } from '../services/supabaseAuth';
+import type { McpClientAccess, OAuthGrant } from '../services/supabaseAuth';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 
 function formatDate(value: string): string {
@@ -12,14 +12,20 @@ export function OAuthGrantsModal({
   open,
   onClose,
   onLoad,
+  onLoadAccess,
+  onSetAccess,
   onRevoke,
 }: {
   open: boolean;
   onClose: () => void;
   onLoad: () => Promise<OAuthGrant[]>;
+  onLoadAccess: () => Promise<McpClientAccess[]>;
+  onSetAccess: (clientId: string, enabled: boolean) => Promise<void>;
   onRevoke: (clientId: string) => Promise<void>;
 }) {
   const [grants, setGrants] = useState<OAuthGrant[]>([]);
+  const [access, setAccess] = useState<McpClientAccess[]>([]);
+  const [accessBusyId, setAccessBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -31,7 +37,9 @@ export function OAuthGrantsModal({
     setLoading(true);
     setError(null);
     try {
-      setGrants(await onLoad());
+      const [nextGrants, nextAccess] = await Promise.all([onLoad(), onLoadAccess()]);
+      setGrants(nextGrants);
+      setAccess(nextAccess);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Tidak dapat memuat aplikasi yang diberi akses.');
     } finally {
@@ -45,6 +53,24 @@ export function OAuthGrantsModal({
       void refresh();
     }
   }, [open, onLoad]);
+
+
+  const toggleAccess = async (clientId: string, enabled: boolean) => {
+    setAccessBusyId(clientId);
+    setError(null);
+    setNotice(null);
+    try {
+      await onSetAccess(clientId, enabled);
+      setNotice(enabled
+        ? 'Akses baca dan pembuatan/pembaruan task MCP diaktifkan untuk aplikasi ini.'
+        : 'Akses MCP aplikasi ini dinonaktifkan.');
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Pengaturan akses MCP gagal disimpan.');
+    } finally {
+      setAccessBusyId(null);
+    }
+  };
 
   const revoke = async (grant: OAuthGrant) => {
     const clientId = grant.client.id;
@@ -88,8 +114,11 @@ export function OAuthGrantsModal({
         ) : (
           <div className="device-list">
             {grants.map((grant) => {
+
               const clientId = grant.client.id;
               const name = grant.client.name || 'Aplikasi OAuth';
+              const clientAccess = access.find((item) => item.client_id === clientId);
+              const writeEnabled = clientAccess?.write_enabled ?? false;
               return (
                 <article className="device-card" key={clientId}>
                   <div className="device-card-main">
@@ -98,10 +127,24 @@ export function OAuthGrantsModal({
                       <strong>{name}</strong>
                       <span className="muted-text">Diberi akses: {formatDate(grant.granted_at)}</span>
                       <span className="muted-text">Scope: {grant.scopes?.length ? grant.scopes.join(', ') : 'Tidak tercantum'}</span>
+
                       <span className="muted-text mono">{clientId}</span>
+                      <span className={writeEnabled ? 'pill-badge tone-lime' : 'pill-badge'}>
+                        {writeEnabled ? 'MCP baca + task write aktif' : 'MCP write nonaktif'}
+                      </span>
                     </div>
                   </div>
                   <div className="device-card-action">
+                    <button
+                      type="button"
+                      className={writeEnabled ? 'btn btn-sm btn-secondary' : 'btn btn-sm btn-primary'}
+                      onClick={() => void toggleAccess(clientId, !writeEnabled)}
+                      disabled={accessBusyId === clientId}
+                    >
+                      {accessBusyId === clientId
+                        ? 'Menyimpan…'
+                        : writeEnabled ? 'Nonaktifkan MCP' : 'Aktifkan MCP baca + task write'}
+                    </button>
                     {confirmingId === clientId ? (
                       <div className="device-confirm">
                         <span className="muted-text"><AlertTriangle size={13} /> Cabut akses aplikasi ini?</span>
@@ -119,7 +162,7 @@ export function OAuthGrantsModal({
             })}
           </div>
         )}
-        <p className="muted-text device-safety-note">Pencabutan dilakukan melalui sesi akun Dashpie yang sedang masuk. Supabase Auth menghapus sesi OAuth aktif dan membatalkan refresh token grant tersebut.</p>
+        <p className="muted-text device-safety-note">Aktifkan akses MCP satu kali untuk aplikasi yang kamu percayai. Setelah aktif, aplikasi dapat membaca workspace serta membuat dan memperbarui task. Penghapusan task tidak disediakan lewat MCP. Mencabut OAuth grant akan menghentikan akses aplikasi.</p>
       </div>
     </div>
   );
