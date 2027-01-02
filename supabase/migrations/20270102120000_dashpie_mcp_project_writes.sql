@@ -66,7 +66,7 @@ begin
      or p_device_id is null or length(btrim(p_device_id)) not between 8 and 128 then
     raise exception using errcode='22023',message='Invalid MCP project-write identity';
   end if;
-  if p_operation not in ('project.create','project.update') or jsonb_typeof(p_payload) is distinct from 'object'
+  if p_operation is null or p_operation not in ('project.create','project.update') or jsonb_typeof(p_payload) is distinct from 'object'
      or octet_length(p_payload::text)>8192 then
     raise exception using errcode='22023',message='Invalid project-write payload';
   end if;
