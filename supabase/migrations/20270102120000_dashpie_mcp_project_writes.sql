@@ -94,7 +94,7 @@ begin
   if p_payload ? 'description' and (jsonb_typeof(p_payload->'description') is distinct from 'string' or length(p_payload->>'description')>4000) then
     raise exception using errcode='22023',message='Invalid project description';
   end if;
-  if p_payload ? 'status' and (jsonb_typeof(p_payload->'status') is distinct from 'string' or p_payload->>'status' not in ('Planning','In Progress','On Hold','Completed')) then
+  if p_payload ? 'status' and (jsonb_typeof(p_payload->'status') is distinct from 'string' or p_payload->>'status' not in ('Planning','Active','On Hold','Completed')) then
     raise exception using errcode='22023',message='Invalid project status';
   end if;
   if p_payload ? 'priority' and (jsonb_typeof(p_payload->'priority') is distinct from 'string' or p_payload->>'priority' not in ('Low','Medium','High')) then
