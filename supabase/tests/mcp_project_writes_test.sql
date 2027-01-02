@@ -243,7 +243,7 @@ begin
   end if;
 
   proposal_update := public.dashpie_create_project_proposal(
-    'project.update',create_id,2,
+    'project.update','v030-project-update-target',1,
     '{"description":"Approved update proposal","priority":"Low"}'::jsonb,
     'v030-project-proposal-02'
   );
