@@ -1,5 +1,9 @@
 # Phase 5.8 — MCP Inspector preflight and acceptance
 
+> **Current-state correction (2027-01-02):** This document contains the historical runbook for the original MCP Inspector / read-only v2 test path. Production now runs `dashpie-mcp` v4. The owner-validated active client is OpenBot: its consent and read/write grants are active, and project get/create/update plus mobile synchronization passed. MCP Inspector's SEP-2352 issuer-stamp warning remains specific to Inspector and is not evidence that the live OpenBot integration is failing. See [the current client guide](MCP-CLIENTS.md) and [Phase 5.9F acceptance record](PHASE-5.9F-OPENBOT-ACCEPTANCE-20270102.md).
+
+> Historical instructions below that say OAuth Server must remain OFF or describe exactly six read-only tools are not the current production configuration. OAuth Server is ON, Dynamic Client Registration remains OFF, and the OpenBot grant is active. Do not disable the production OAuth Server, revoke OpenBot, or recreate its client as part of replaying this historical Inspector procedure. Inspector-specific exit criteria remain open unless that particular client is deliberately resumed and tested.
+
 ## Owner-confirmed post-deployment update — 2026-12-31
 
 After PR #37 was merged and the GitHub Pages deployment completed, the owner used Dashpie → Authorized Applications and reported the following provider result in the deployed UI:
@@ -212,4 +216,6 @@ Phase 5.8 is complete only after all of the following are recorded:
 - Revocation is demonstrated: disable allowlist, revoke grant, clear Inspector state, and prove old credentials expose no data.
 - The normal PWA/Android login and sync smoke test still passes.
 
-Until those steps occur, Phase 5.8 remains in preparation. OAuth Server and DCR must remain OFF, and the allowlist must remain empty.
+The original MCP Inspector-specific exit criteria above remain incomplete because the SEP-2352 issuer-stamp warning has not been cleared and Inspector's stored credential state has not been independently re-tested. This is an Inspector-only diagnostic gap, not the status of the current OpenBot production client.
+
+As of 2027-01-02, OAuth Server is ON, Dynamic Client Registration remains OFF, and the existing OpenBot client has active owner consent plus MCP read/write grants. OpenBot project get/create/update and mobile synchronization have passed owner-confirmed live acceptance. Do not apply the historical instruction to keep OAuth Server OFF or the allowlist empty to the current OpenBot production connection.
