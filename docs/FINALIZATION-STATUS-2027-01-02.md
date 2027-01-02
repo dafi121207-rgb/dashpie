@@ -57,3 +57,30 @@ The 2027-01-02 read-only Supabase audit observed the project as active/healthy o
 The project is final for the current single-owner application-release scope. It is **not** accurate to claim that every optional production integration or recovery capability is fully deployed and verified. The following remain explicitly out of the release scope or unverified: full backup restore rehearsal, MCP write-backend activation, live OAuth/DCR control-plane verification, Pages environment protection verification, and local downloaded-file checksum comparison.
 
 No further production rollout is implied by this status. Any future change to those gated areas must follow its own approval and validation path.
+
+
+## Superseding addendum — OpenBot project-write acceptance (2027-01-02)
+
+This addendum supersedes earlier statements in this snapshot that described production MCP as read-only or the deployed function as v2/v3.
+
+- PR [#75 — secure project write tools and owner-reviewed proposals](https://github.com/dafi121207-rgb/dashpie/pull/75) was squash-merged into `main` as `1bc0b02126dc1e822e17bff716d354dedf6a7db5`.
+- Production migration `dashpie_mcp_project_writes` is recorded in the remote ledger as `20270102101604`.
+- Supabase Edge Function `dashpie-mcp` is active at version 4.
+- The production tool catalog includes project get/create/update and project proposal create/update tools, alongside the existing workspace read and task tools.
+- The OpenBot OAuth client has active owner consent and MCP read/write grants.
+- Owner-confirmed OpenBot acceptance: refreshed tool discovery succeeded; `dashpie_get_project` succeeded; `dashpie_create_project` succeeded and the new project appeared on mobile; `dashpie_update_project` succeeded and the update synchronized to mobile.
+- The temporary project `MCP Project Write Test` remains in the workspace. MCP does not expose a project-delete tool, and no cleanup is claimed.
+- All six main-branch workflows for the merge commit succeeded: Supabase MCP, CI, Pages, Supabase Database Baseline, Android, and Windows.
+
+### Current operational findings and remaining gates
+
+- **Backup recovery is not passed.** The full isolated restore rehearsal remains deferred / not passed by owner decision. Do not rerun automatically or infer recoverability from backup integrity/decryption.
+- **Phase 5.8C remains Inspector-specific.** The recorded MCP Inspector SEP-2352 issuer-stamp warning has not been cleared. OpenBot's separate acceptance does not resolve that warning.
+- **Release file hashes remain owner-device verification.** The exact downloaded EXE/APK on the owner's device have not been compared here with `SHA256SUMS.txt`.
+- **GitHub Pages environment protection remains unverified.**
+- **Supabase security advisor:** leaked-password protection is disabled. The connected Supabase organization is on the Free plan; current Supabase docs state that the feature is available on Pro and above. This is plan-gated and requires an owner-approved upgrade, not a code change.
+- **Supabase performance advisor:** multiple permissive SELECT policies remain on projects/tasks/notes. This is a performance warning, not evidence of an access-control bypass. No policy DDL was applied.
+- **Health advisor:** no warning findings were returned in this audit.
+- Private schema tables with RLS enabled and no client-facing policies are intentional: they are private control/ledger tables and remain inaccessible to API roles.
+
+The MCP project-write phase is complete for the tested OpenBot client, but the overall Dashpie finalization status remains **In Progress**, not 100%, because recovery and other operational gates remain unresolved.

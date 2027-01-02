@@ -10,7 +10,7 @@ Dashpie combines dashboards/widgets, projects, tasks, Markdown notes, deadlines,
 - **Windows:** Tauri 2 desktop app. The official v0.2.0 per-user NSIS installer is published; it is **not Authenticode-signed**. Windows installation, uninstall and device acceptance have been owner-confirmed.
 - **Android:** Capacitor 8 app. The official v0.2.0 APK is signed with the configured Android release key; Android/PWA device acceptance has been owner-confirmed.
 - **Release:** [Dashpie v0.2.0](https://github.com/dafi121207-rgb/dashpie/releases/tag/v0.2.0) contains the Windows installer, signed Android APK, per-file SHA-256 sidecars and a combined `SHA256SUMS.txt` manifest. Verify downloaded files against the manifest before installing.
-- **AI:** optional remote MCP integration for compatible clients such as Claude, Gemini CLI, OpenBot, and ChatGPT where its client surface supports custom MCP. The workspace remains fully independent of AI clients.
+- **AI:** optional remote MCP server v4 for compatible clients. OpenBot has passed owner-confirmed end-to-end project read/create/update tests, including mobile sync. Claude and Gemini CLI setup paths are documented but have not been validated end-to-end. Dashpie remains fully usable without AI clients.
 
 ## Web PWA
 
@@ -105,6 +105,7 @@ The regular Android CI workflow builds a debug APK with the default debug key. T
 - [Finalization Status (2027-01-02)](docs/FINALIZATION-STATUS-2027-01-02.md)
 - [Security Notes](docs/SECURITY.md)
 - [MCP Client Setup (Claude, Gemini CLI, OpenBot, and others)](docs/MCP-CLIENTS.md)
+- [OpenBot production MCP acceptance (2027-01-02)](docs/PHASE-5.9F-OPENBOT-ACCEPTANCE-20270102.md)
 - [ChatGPT-specific MCP notes](docs/CHATGPT-INTEGRATION.md)
 
 ## Privacy model
