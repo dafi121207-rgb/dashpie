@@ -35,7 +35,7 @@ import { dashpieAuth } from './services/supabaseAuth';
 import { decideTaskProposal, listTaskProposals } from './services/taskProposals';
 import { syncAdapter, syncConflictService, workspaceService } from './services/workspaceService';
 import { isDesktopReminderEnabled, isDesktopShell, listenForDesktopQuickSearch, sendDesktopNotification } from './platform/desktop';
-import { getAndroidBackAction, listenForAndroidAppResume, listenForAndroidBackButton, minimizeAndroidApp } from './platform/android';
+import { getAndroidBackAction, listenForAndroidAppResume, listenForAndroidBackButton, minimizeAndroidApp, updateAndroidHomeScreenWidget } from './platform/android';
 
 function WorkspaceApp() {
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
@@ -78,6 +78,10 @@ function WorkspaceApp() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (snapshot) void updateAndroidHomeScreenWidget(snapshot);
+  }, [snapshot]);
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
