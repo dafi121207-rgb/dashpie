@@ -3020,9 +3020,7 @@ body:has(.oauth-screen) .auth-session-bar { display: none; }
     transition: grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .shell-body:has(.utility-rail:hover),
-  .shell-body:has(.utility-rail:focus-within),
-  .shell-body:has(.utility-rail.is-pinned) {
+  .shell-body.has-expanded-sidebar {
     grid-template-columns: var(--sidebar-expanded) minmax(0, 1fr);
   }
 
