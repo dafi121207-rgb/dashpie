@@ -70,7 +70,7 @@ begin
      or octet_length(p_payload::text)>8192 then
     raise exception using errcode='22023',message='Invalid project-write payload';
   end if;
-  if exists(select 1 from jsonb_object_keys(p_payload) k where k <> all(array['name','description','status','priority','startDate','dueDate','archived'])) then
+  if exists(select 1 from jsonb_object_keys(p_payload) as supplied(key) where supplied.key <> all(array['name','description','status','priority','startDate','dueDate','archived'])) then
     raise exception using errcode='22023',message='Unsupported project field';
   end if;
   if p_operation='project.create' then
@@ -179,7 +179,7 @@ begin
  if v_client is null or p_request_key is null or length(p_request_key) not between 8 and 128 then
   raise exception using errcode='22023',message='Invalid project proposal identity';
  end if;
- if p_operation not in ('project.create','project.update')
+ if p_operation is null or p_operation not in ('project.create','project.update')
     or jsonb_typeof(p_payload) is distinct from 'object'
     or octet_length(p_payload::text)>8192 then
   raise exception using errcode='22023',message='Invalid project proposal';
