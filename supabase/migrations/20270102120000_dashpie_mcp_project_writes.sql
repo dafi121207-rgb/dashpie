@@ -727,9 +727,21 @@ begin
  -- pg_get_functiondef may normalize horizontal indentation across PostgreSQL
  -- versions. Collapse spaces/tabs only; preserve line breaks so SQL line comments
  -- cannot swallow the remainder of this security-definer function.
- v_def := regexp_replace(pg_get_functiondef('private.dashpie_push_mutations(text,jsonb)'::regprocedure), '[[:blank:]]+', ' ', 'g');
- v_old := regexp_replace(v_old, '[[:blank:]]+', ' ', 'g');
- v_new := regexp_replace(v_new, '[[:blank:]]+', ' ', 'g');
+ -- PostgreSQL may indent function body lines differently between versions.
+ -- Strip only indentation at line starts, then collapse horizontal whitespace.
+ -- Newlines are deliberately preserved so line comments cannot swallow SQL.
+ v_def := trim(regexp_replace(
+   regexp_replace(pg_get_functiondef('private.dashpie_push_mutations(text,jsonb)'::regprocedure), E'\\n[[:blank:]]+', E'\\n', 'g'),
+   '[[:blank:]]+', ' ', 'g'
+ ));
+ v_old := trim(regexp_replace(
+   regexp_replace(v_old, E'\\n[[:blank:]]+', E'\\n', 'g'),
+   '[[:blank:]]+', ' ', 'g'
+ ));
+ v_new := trim(regexp_replace(
+   regexp_replace(v_new, E'\\n[[:blank:]]+', E'\\n', 'g'),
+   '[[:blank:]]+', ' ', 'g'
+ ));
  if strpos(v_def,v_old)=0 then
   raise exception 'Dashpie MCP sync capability guard changed; refusing to extend project write access';
  end if;
