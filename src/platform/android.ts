@@ -17,7 +17,7 @@ interface DashpieWidgetPluginApi {
 
 const DashpieWidget = registerPlugin<DashpieWidgetPluginApi>('DashpieWidget');
 
-function parseAndroidWidgetRoute(url: string): ViewRoute | null {
+export function parseAndroidWidgetRoute(url: string): ViewRoute | null {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'com.dashpie.workspace:' || parsed.hostname !== 'widget') return null;
