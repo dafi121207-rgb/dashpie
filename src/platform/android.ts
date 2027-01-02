@@ -22,7 +22,7 @@ export function parseAndroidWidgetRoute(url: string): ViewRoute | null {
     const parsed = new URL(url);
     if (parsed.protocol !== 'com.dashpie.workspace:' || parsed.hostname !== 'widget') return null;
     const route = parsed.pathname.split('/').filter(Boolean)[0] ?? '';
-    return route === 'tasks' || route === 'deadlines' || route === 'dashboard' ? route : null;
+    return route === 'tasks' || route === 'deadlines' || route === 'dashboard' || route === 'projects' ? route : null;
   } catch {
     return null;
   }
