@@ -78,7 +78,7 @@ This addendum supersedes earlier statements in this snapshot that described prod
 - **Phase 5.8C remains Inspector-specific.** The recorded MCP Inspector SEP-2352 issuer-stamp warning has not been cleared. OpenBot's separate acceptance does not resolve that warning.
 - **Release file hashes remain owner-device verification.** The exact downloaded EXE/APK on the owner's device have not been compared here with `SHA256SUMS.txt`.
 - **GitHub Pages environment protection remains unverified.**
-- **Supabase security advisor:** leaked-password protection is disabled. Current Supabase docs state that this feature is available on Pro and above; the project's billing plan was not confirmed in this audit.
+- **Supabase security advisor:** leaked-password protection is disabled. The connected Supabase organization is on the Free plan; current Supabase docs state that the feature is available on Pro and above. This is plan-gated and requires an owner-approved upgrade, not a code change.
 - **Supabase performance advisor:** multiple permissive SELECT policies remain on projects/tasks/notes. This is a performance warning, not evidence of an access-control bypass. No policy DDL was applied.
 - **Health advisor:** no warning findings were returned in this audit.
 - Private schema tables with RLS enabled and no client-facing policies are intentional: they are private control/ledger tables and remain inaccessible to API roles.
