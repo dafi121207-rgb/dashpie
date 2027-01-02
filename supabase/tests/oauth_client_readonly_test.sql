@@ -157,10 +157,14 @@ begin
     ('d54b3c2a-1f09-4c17-a8b3-9a0b5e000056',v_user_id,v_approved_client,'openid profile email',now()),
     ('d54b3c2a-1f09-4c17-a8b3-9a0b5e000057',v_user_id,v_disabled_client,'openid profile email',now());
 
-  insert into private.dashpie_oauth_readonly_clients (client_id, enabled)
-  values
-    (v_approved_client::text, true),
-    (v_disabled_client::text, false);
+  insert into private.dashpie_oauth_readonly_clients (client_id, enabled, consent_granted_at)
+  select consent.client_id::text, true, consent.granted_at
+  from auth.oauth_consents consent
+  where consent.user_id = v_user_id and consent.client_id = v_approved_client
+  union all
+  select consent.client_id::text, false, consent.granted_at
+  from auth.oauth_consents consent
+  where consent.user_id = v_user_id and consent.client_id = v_disabled_client;
 
   -- Populate restricted tables so the OAuth-denial assertions prove that
   -- populated owner data is hidden, not merely absent in a fresh database.
