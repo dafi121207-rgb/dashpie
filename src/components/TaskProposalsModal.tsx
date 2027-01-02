@@ -118,7 +118,7 @@ export function TaskProposalsModal({
             <AlertTriangle size={19} aria-hidden="true" />
             <div>
               <strong>Backend proposal belum diaktifkan</strong>
-              <p>Antarmuka peninjauan sudah tersedia, tetapi fungsi database MCP belum terpasang pada project Supabase. Proposal tidak dapat dimuat dan tidak ada task yang diubah.</p>
+              <p>Antarmuka peninjauan sudah tersedia, tetapi fungsi database MCP belum terpasang pada project Supabase. Proposal tidak dapat dimuat dan tidak ada perubahan task atau project yang diterapkan.</p>
               <small>Aktivasi backend memerlukan rollout database terpisah setelah pemeriksaan backup, migrasi, dan keamanan selesai.</small>
             </div>
           </div>
