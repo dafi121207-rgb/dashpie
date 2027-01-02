@@ -187,7 +187,7 @@ Deno.serve(
             return textResult({
               connected: true,
               workspace_access:
-                "Owner-scoped read access and direct task create/update are available when the owner enables this OAuth client in Dashpie. Delete operations are not exposed.",
+                "Owner-scoped read access and direct task/project create/update are available when the owner enables this OAuth client in Dashpie. Delete operations are not exposed.",
             });
           },
         );
