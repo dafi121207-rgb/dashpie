@@ -45,6 +45,8 @@ set local request.jwt.claim.sub='b2f7a1e4-2e65-4e72-9e71-202701020401';
 do $$
 declare
   grant_result jsonb;
+  device_result jsonb;
+  revoke_result jsonb;
 begin
   grant_result := public.dashpie_set_mcp_client_access(
     'b2f7a1e4-2e65-4e72-9e71-202701020402', true
@@ -52,6 +54,15 @@ begin
   if grant_result->>'read_enabled' <> 'true'
      or grant_result->>'task_write_enabled' <> 'true' then
     raise exception 'owner could not enable the approved project client: %',grant_result;
+  end if;
+
+  device_result := public.dashpie_push_mutations('v030-project-revoked-device','[]'::jsonb);
+  if jsonb_typeof(device_result->'results') is distinct from 'array' then
+    raise exception 'could not register project revoked-device fixture';
+  end if;
+  revoke_result := public.dashpie_revoke_device('v030-project-revoked-device');
+  if revoke_result->>'success' is distinct from 'true' then
+    raise exception 'could not revoke project device fixture: %',revoke_result;
   end if;
 
   if has_table_privilege('authenticated','private.dashpie_mcp_project_writes','SELECT')
@@ -79,6 +90,8 @@ declare
   updated jsonb;
   updated_retry jsonb;
   conflict_result jsonb;
+  failed_write jsonb;
+  failed_retry jsonb;
   proposal_create jsonb;
   proposal_create_retry jsonb;
   proposal_update jsonb;
@@ -193,6 +206,23 @@ begin
   exception when invalid_parameter_value then denied := true;
   end;
   if not denied then raise exception 'invalid calendar date was accepted'; end if;
+
+  failed_write := public.dashpie_mcp_write_project(
+    'project.create',null,0,'{"name":"Revoked device project must not be created"}'::jsonb,
+    'v030-project-revoked-01','v030-project-revoked-device'
+  );
+  if failed_write->>'status' is distinct from 'failed'
+     or failed_write->>'error_code' is distinct from '42501' then
+    raise exception 'revoked device did not fail closed: %',failed_write;
+  end if;
+  failed_retry := public.dashpie_mcp_write_project(
+    'project.create',null,0,'{"name":"Revoked device project must not be created"}'::jsonb,
+    'v030-project-revoked-01','v030-project-revoked-device'
+  );
+  if failed_retry->>'status' is distinct from 'failed'
+     or failed_retry->>'duplicate' is distinct from 'true' then
+    raise exception 'revoked-device failure retry was not idempotent: %',failed_retry;
+  end if;
 
   -- Proposal create is idempotent and remains pending until owner review.
   proposal_create := public.dashpie_create_project_proposal(
@@ -389,7 +419,7 @@ begin
   select count(*) into n from public.audit_events
   where user_id=owner_id and actor='mcp'
     and action in ('mcp.project.created','mcp.project.updated');
-  if n<>3 then raise exception 'direct project outcomes were not fully audited'; end if;
+  if n<>4 then raise exception 'direct project outcomes were not fully audited'; end if;
 
   select count(*) into n from private.dashpie_project_proposals
   where user_id=owner_id and status='applied';
@@ -428,6 +458,13 @@ begin
     where user_id=owner_id and device_id='v030-project-owner-device' and revoked_at is null
   ) then
     raise exception 'owner proposal approval did not use the active app device';
+  end if;
+
+  if not exists(
+    select 1 from public.device_sessions
+    where user_id=owner_id and device_id='v030-project-revoked-device' and revoked_at is not null
+  ) then
+    raise exception 'revoked project device was silently re-registered';
   end if;
 end;
 $$;
