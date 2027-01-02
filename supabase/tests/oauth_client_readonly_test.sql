@@ -14,6 +14,8 @@ declare
   v_owner_policy_count integer;
   v_readonly_policy_count integer;
   v_user_id uuid := 'b32a45f6-1a27-4c67-9fd8-d9a83b054f7a';
+  v_approved_client uuid := 'd54b3c2a-1f09-4c17-a8b3-9a0b5e000054';
+  v_disabled_client uuid := 'd54b3c2a-1f09-4c17-a8b3-9a0b5e000055';
   v_helper_oid oid;
   v_helper_def text;
   v_helper_config text[];
@@ -141,10 +143,28 @@ begin
   insert into private.dashpie_owner_config (singleton, owner_user_id)
   values (true, v_user_id);
 
-  insert into private.dashpie_oauth_readonly_clients (client_id, enabled)
+  insert into auth.oauth_clients (
+    id, registration_type, redirect_uris, grant_types, client_name,
+    client_type, token_endpoint_auth_method
+  ) values
+    (v_approved_client, 'dynamic', 'https://example.invalid/callback', 'authorization_code,refresh_token',
+      'Phase 5.4 approved client', 'public', 'none'),
+    (v_disabled_client, 'dynamic', 'https://example.invalid/callback', 'authorization_code,refresh_token',
+      'Phase 5.4 disabled client', 'public', 'none');
+
+  insert into auth.oauth_consents (id,user_id,client_id,scopes,granted_at)
   values
-    ('phase-5-4-approved-client', true),
-    ('phase-5-4-disabled-client', false);
+    ('d54b3c2a-1f09-4c17-a8b3-9a0b5e000056',v_user_id,v_approved_client,'openid profile email',now()),
+    ('d54b3c2a-1f09-4c17-a8b3-9a0b5e000057',v_user_id,v_disabled_client,'openid profile email',now());
+
+  insert into private.dashpie_oauth_readonly_clients (client_id, enabled, consent_granted_at)
+  select consent.client_id::text, true, consent.granted_at
+  from auth.oauth_consents consent
+  where consent.user_id = v_user_id and consent.client_id = v_approved_client
+  union all
+  select consent.client_id::text, false, consent.granted_at
+  from auth.oauth_consents consent
+  where consent.user_id = v_user_id and consent.client_id = v_disabled_client;
 
   -- Populate restricted tables so the OAuth-denial assertions prove that
   -- populated owner data is hidden, not merely absent in a fresh database.
@@ -252,7 +272,7 @@ $$;
 -- An approved OAuth client gets SELECT on active projects/tasks/notes only.
 select set_config(
   'request.jwt.claims',
-  '{"sub":"b32a45f6-1a27-4c67-9fd8-d9a83b054f7a","role":"authenticated","client_id":"phase-5-4-approved-client"}',
+  '{"sub":"b32a45f6-1a27-4c67-9fd8-d9a83b054f7a","role":"authenticated","client_id":"d54b3c2a-1f09-4c17-a8b3-9a0b5e000054"}',
   true
 );
 select set_config('request.jwt.claim.sub', 'b32a45f6-1a27-4c67-9fd8-d9a83b054f7a', true);
@@ -410,7 +430,7 @@ begin
   -- A known but disabled client ID is also denied.
   perform set_config(
     'request.jwt.claims',
-    '{"sub":"b32a45f6-1a27-4c67-9fd8-d9a83b054f7a","role":"authenticated","client_id":"phase-5-4-disabled-client"}',
+    '{"sub":"b32a45f6-1a27-4c67-9fd8-d9a83b054f7a","role":"authenticated","client_id":"d54b3c2a-1f09-4c17-a8b3-9a0b5e000055"}',
     true
   );
 

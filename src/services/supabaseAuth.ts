@@ -46,6 +46,15 @@ export interface OAuthGrant {
   granted_at: string;
 }
 
+export interface McpClientAccess {
+  client_id: string;
+  name: string;
+  scopes: string;
+  granted_at: string;
+  read_enabled: boolean;
+  write_enabled: boolean;
+}
+
 export interface DashpieUser {
   id: string;
   email: string | undefined;
@@ -161,6 +170,49 @@ export const dashpieAuth = {
       throw new AuthRequestError(errorPayload.msg ?? errorPayload.message ?? `Gagal memuat OAuth grants (${response.status}).`, response.status);
     }
     return Array.isArray(payload) ? payload : [];
+  },
+
+  async listMcpClientAccess(): Promise<McpClientAccess[]> {
+    assertConfigured();
+    const session = await this.restoreSession();
+    if (!session) throw new Error('Sesi Dashpie tidak ditemukan. Silakan masuk kembali.');
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/dashpie_list_mcp_client_access`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY!,
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    });
+    const payload = await response.json().catch(() => null) as McpClientAccess[] | { message?: string; details?: string } | null;
+    if (!response.ok || !Array.isArray(payload)) {
+      const message = payload && !Array.isArray(payload) ? payload.message : undefined;
+      throw new AuthRequestError(message ?? `Gagal memuat izin MCP (${response.status}).`, response.status);
+    }
+    return payload;
+  },
+
+  async setMcpClientAccess(clientId: string, enabled: boolean): Promise<void> {
+    assertConfigured();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientId)) {
+      throw new Error('OAuth client ID tidak valid.');
+    }
+    const session = await this.restoreSession();
+    if (!session) throw new Error('Sesi Dashpie tidak ditemukan. Silakan masuk kembali.');
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/dashpie_set_mcp_client_access`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY!,
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ p_client_id: clientId, p_enabled: enabled }),
+    });
+    const payload = await response.json().catch(() => ({})) as { message?: string };
+    if (!response.ok) {
+      throw new AuthRequestError(payload.message ?? `Gagal mengubah izin MCP (${response.status}).`, response.status);
+    }
   },
 
   async revokeOAuthGrant(clientId: string): Promise<void> {

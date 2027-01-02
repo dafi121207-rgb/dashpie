@@ -1,5 +1,6 @@
 import {
   extractBearerToken,
+  getMcpDeviceId,
   getOAuthClientId,
   isIsoDate,
   limitText,
@@ -90,4 +91,18 @@ Deno.test("limitText caps untrusted content and removes control characters", () 
   );
   assertEqual(limitText("abcdef", 3), "abc", "truncate text");
   assertEqual(limitText(123, 3), "", "reject non-string values");
+});
+
+Deno.test("getMcpDeviceId is stable, bounded, and scoped to an OAuth client", async () => {
+  const first = await getMcpDeviceId("client-a");
+  const retry = await getMcpDeviceId("client-a");
+  const other = await getMcpDeviceId("client-b");
+  assertEqual(first, retry, "stable client device id");
+  assertEqual(first !== other, true, "different client device ids");
+  assertEqual(
+    first.length <= 128,
+    true,
+    "device id stays within database limit",
+  );
+  assertEqual(first.startsWith("mcp-"), true, "device id namespace");
 });
