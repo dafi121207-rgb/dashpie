@@ -43,6 +43,7 @@ describe('Android Home Screen Widget deep links', () => {
     expect(parseAndroidWidgetRoute('com.dashpie.workspace://widget/tasks')).toBe('tasks');
     expect(parseAndroidWidgetRoute('com.dashpie.workspace://widget/deadlines')).toBe('deadlines');
     expect(parseAndroidWidgetRoute('com.dashpie.workspace://widget/dashboard')).toBe('dashboard');
+    expect(parseAndroidWidgetRoute('com.dashpie.workspace://widget/projects')).toBe('projects');
   });
 
   it('rejects unknown routes and unrelated URL schemes', () => {
