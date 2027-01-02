@@ -148,7 +148,7 @@ GitHub Releases are the durable installer distribution channel; GitHub Actions a
 - [ ] **Auth security setting:** Supabase reports leaked-password protection disabled. The connected Supabase organization is on the Free plan, while current Supabase documentation limits this feature to Pro and above. Clearing this warning requires an owner-approved plan upgrade; it cannot be enabled on the current Free plan.
 - [ ] **Policy performance lint:** Supabase reports multiple permissive SELECT policies on `public.projects`, `public.tasks`, and `public.notes`. This is a performance warning, not evidence of an RLS bypass. Any policy consolidation requires a reviewed migration and local regression acceptance; no production DDL was performed in this phase.
 
-The project is not marked 100% complete while the recovery gate and other unverified operational items remain open.
+Historical checklist disposition before the owner narrowed the release scope. Superseded by the final functional-scope acceptance below; the recovery rehearsal remains deferred / not passed but is no longer a blocker for everyday single-owner use.
 
 
 ## Final functional-scope acceptance — 2027-01-02
