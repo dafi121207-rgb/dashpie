@@ -129,6 +129,7 @@ begin
     raise exception 'direct project create failed: %',created;
   end if;
   create_id := created->>'project_id';
+  perform set_config('dashpie_test.direct_project_id',create_id,true);
 
   created_retry := public.dashpie_mcp_write_project(
     'project.create',null,0,
@@ -413,8 +414,11 @@ declare
   audit_text text;
 begin
   select count(*) into n from public.projects
-  where user_id=owner_id and name='Created by MCP';
-  if n<>1 then raise exception 'project create retry generated duplicate records'; end if;
+  where user_id=owner_id
+    and id=current_setting('dashpie_test.direct_project_id')
+    and name='Updated by MCP'
+    and version=2;
+  if n<>1 then raise exception 'idempotent project create/update result was not the single expected project row'; end if;
 
   select count(*) into n from private.dashpie_mcp_project_writes
   where user_id=owner_id and status in ('applied','conflict');
