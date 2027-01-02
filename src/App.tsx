@@ -266,7 +266,7 @@ function WorkspaceApp() {
   const setMcpClientAccess = useCallback((clientId: string, enabled: boolean) => dashpieAuth.setMcpClientAccess(clientId, enabled), []);
   const revokeOAuthGrant = useCallback((clientId: string) => dashpieAuth.revokeOAuthGrant(clientId), []);
   const loadTaskProposals = useCallback(() => listTaskProposals(), []);
-  const decideProposal = useCallback((id: string, decision: 'approve' | 'reject', deviceId: string) => decideTaskProposal(id, decision, deviceId), []);
+  const decideProposal = useCallback((id: string, decision: 'approve' | 'reject', deviceId: string, operation: import('./services/taskProposals').TaskProposal['operation']) => decideTaskProposal(id, decision, deviceId, operation), []);
   const handleRevokeDevice = useCallback(async (deviceId: string) => {
     await syncAdapter.revokeDevice(deviceId);
     await refresh();
