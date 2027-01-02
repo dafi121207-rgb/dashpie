@@ -4,4 +4,6 @@
     <string name="title_activity_main">Dashpie</string>
     <string name="package_name">com.dashpie.workspace</string>
     <string name="custom_url_scheme">com.dashpie.workspace</string>
+    <string name="widget_name">Dashpie</string>
+    <string name="widget_description">Your Dashpie tasks and deadlines at a glance.</string>
 </resources>
