@@ -496,7 +496,6 @@ Deno.serve(
           },
         );
 
-
         server.registerTool(
           "dashpie_get_task",
           {
@@ -549,7 +548,7 @@ Deno.serve(
           status: z.enum(["Todo", "Doing", "Done"]).optional(),
           priority: z.enum(["Low", "Medium", "High"]).optional(),
           projectId: z.string().trim().min(1).max(128).nullable().optional(),
-          dueDate: z.string().regex(/^\d{4}-\\d{2}-\\d{2}$/).refine(
+          dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
             isIsoDate,
             "Use a real YYYY-MM-DD date",
           ).or(z.literal("")).optional(),
@@ -564,7 +563,7 @@ Deno.serve(
           status: z.enum(["Todo", "Doing", "Done"]).optional(),
           priority: z.enum(["Low", "Medium", "High"]).optional(),
           projectId: z.string().trim().min(1).max(128).nullable().optional(),
-          dueDate: z.string().regex(/^\d{4}-\\d{2}-\\d{2}$/).refine(
+          dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
             isIsoDate,
             "Use a real YYYY-MM-DD date",
           ).or(z.literal("")).optional(),
