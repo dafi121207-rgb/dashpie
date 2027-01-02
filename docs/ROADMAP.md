@@ -123,3 +123,29 @@ Phase 5.8/5.9 release gate: preserve the existing OAuth Server configuration, ke
 - Checksums: matching `.sha256` sidecars and `SHA256SUMS.txt`.
 
 GitHub Releases are the durable installer distribution channel; GitHub Actions artifacts are temporary build/test outputs. The release is for the current single-owner app. Production MCP write-backend activation and full backup restore validation remain separate operational gates.
+
+
+## 2027-01-02 execution addendum — OpenBot project-write acceptance
+
+### Phase 5.9F — OpenBot production MCP acceptance
+
+- [x] Confirm the OpenBot OAuth client has active owner consent and MCP read/write grants.
+- [x] Refresh/reconnect OpenBot and discover the deployed project tools.
+- [x] Read an existing project using `dashpie_get_project`.
+- [x] Create a temporary project using `dashpie_create_project`; owner confirmed it appeared in Dashpie mobile.
+- [x] Update that project using `dashpie_update_project`; owner confirmed the update synchronized to mobile.
+- [x] Confirm the production project-write phase end-to-end. PR #75 is merged as `1bc0b02126dc1e822e17bff716d354dedf6a7db5`; production migration is recorded as `20270102101604`; `dashpie-mcp` is active v4.
+- [x] Confirm the latest main-branch CI, Supabase MCP, database baseline, Pages, Android, and Windows workflows all succeeded.
+
+**Acceptance boundary:** this validates OpenBot only. Claude and Gemini CLI remain documented compatibility paths, not completed live acceptance. The temporary project `MCP Project Write Test` remains in the owner's workspace because MCP intentionally exposes no project-delete tool; it has not been removed.
+
+### Remaining finalization gates
+
+- [ ] **Recovery:** the full isolated encrypted-backup restore rehearsal remains deferred / not passed by owner decision. Integrity and decryption checks do not prove recoverability. Do not retry automatically or mark this gate passed.
+- [ ] **Inspector-specific acceptance:** Phase 5.8C still records an unresolved SEP-2352 issuer-stamp warning in MCP Inspector. OpenBot acceptance does not resolve an Inspector-only warning.
+- [ ] **Release-file verification:** compare the actual EXE and APK downloaded on the owner's device with `SHA256SUMS.txt`. GitHub release metadata alone is not this local-file comparison.
+- [ ] **Pages deployment protection:** required-reviewer / environment protection for `github-pages` remains unverified.
+- [ ] **Auth security setting:** Supabase reports leaked-password protection disabled. Current Supabase documentation says this feature is available on Pro and above; the project's billing plan was not established by this audit.
+- [ ] **Policy performance lint:** Supabase reports multiple permissive SELECT policies on `public.projects`, `public.tasks`, and `public.notes`. This is a performance warning, not evidence of an RLS bypass. Any policy consolidation requires a reviewed migration and local regression acceptance; no production DDL was performed in this phase.
+
+The project is not marked 100% complete while the recovery gate and other unverified operational items remain open.

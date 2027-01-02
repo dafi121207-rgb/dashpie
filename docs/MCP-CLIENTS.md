@@ -11,13 +11,13 @@ Dashpie exposes one remote MCP server for AI clients. It is **not ChatGPT-only**
 | Authorization | Supabase Auth OAuth 2.1 + PKCE |
 | Consent screen | `https://dafi121207-rgb.github.io/dashpie/oauth/consent` |
 | Authentication discovery | `https://dbqobifiivrnumycfgqo.supabase.co/.well-known/oauth-authorization-server/auth/v1` |
-| MCP runtime | Supabase Edge Function `dashpie-mcp`, production version 3 |
+| MCP runtime | Supabase Edge Function `dashpie-mcp`, production version 4 |
 
-The same HTTPS endpoint is used by all clients. Do not create one endpoint per AI model, and do not paste a Supabase service-role key, database password, or JWT into a client configuration.
+The same HTTPS endpoint is used by all clients. Do not create one endpoint per AI model, and do not paste a Supabase service-role key, database password, or JWT into a client configuration. The production Edge Function is currently version 4.
 
 ## Client compatibility
 
-The configurations below are documented compatibility paths, not completed live sign-in tests. The production endpoint and OAuth client-registration settings still need to be exercised from each client after DCR is enabled. Do not treat an individual client as validated until its own OAuth sign-in and read/write test succeeds.
+Client validation is provider-specific. **OpenBot is production-validated as of 2027-01-02:** its OAuth consent and MCP read/write grants are active; after reconnecting, the owner confirmed project-tool discovery, `dashpie_get_project`, `dashpie_create_project`, and `dashpie_update_project`, with project changes syncing to Dashpie mobile. See [the acceptance record](PHASE-5.9F-OPENBOT-ACCEPTANCE-20270102.md). The Claude and Gemini CLI instructions below remain documented setup paths, not end-to-end acceptance results. Do not infer that validation of one client proves another client works.
 
 ### Claude (Claude web, Claude Desktop, Cowork)
 
@@ -68,7 +68,7 @@ Cursor, VS Code, Claude Code, and other clients can connect when they support re
 
 ## One-time Supabase prerequisite — Dynamic Client Registration
 
-Supabase OAuth 2.1 is already enabled for the Dashpie project, and its authorization route is configured as `/oauth/consent`. **Dynamic Client Registration (DCR) is currently disabled.** This is the remaining shared blocker for the first-time automatic setup of clients such as Claude and Gemini CLI.
+Supabase OAuth 2.1 is enabled for the Dashpie project, and its authorization route is configured as `/oauth/consent`. **Dynamic Client Registration (DCR) is disabled.** This blocks automatic first-time client registration for clients such as Claude and Gemini CLI, but it does not block a client registered manually. The OpenBot client used for the 2027-01-02 acceptance test was already registered and has active owner consent and read/write grants.
 
 Enable it in the Supabase Dashboard:
 
