@@ -5,11 +5,11 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import com.getcapacitor.JSObject;
 
 @CapacitorPlugin(name = "DashpieWidget")
 public class DashpieWidgetPlugin extends Plugin {
@@ -25,17 +25,12 @@ public class DashpieWidgetPlugin extends Plugin {
         SharedPreferences preferences = context.getSharedPreferences(
             DashpieHomeWidgetProvider.PREFERENCES_NAME, Context.MODE_PRIVATE
         );
-        boolean saved = preferences.edit()
+        preferences.edit()
             .putInt("openTasks", data.optInt("openTasks", 0))
             .putInt("activeProjects", data.optInt("activeProjects", 0))
             .putString("nextTaskTitle", data.optString("nextTaskTitle", "No upcoming deadlines"))
             .putString("nextTaskDueDate", data.optString("nextTaskDueDate", ""))
-            .commit();
-
-        if (!saved) {
-            call.reject("Could not save Home Screen Widget data.");
-            return;
-        }
+            .apply();
 
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         ComponentName provider = new ComponentName(context, DashpieHomeWidgetProvider.class);
