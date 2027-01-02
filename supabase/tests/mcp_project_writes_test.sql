@@ -416,6 +416,17 @@ begin
   where user_id=owner_id and status in ('applied','conflict');
   if n<>3 then raise exception 'expected direct create/update/conflict ledger rows; got %',n; end if;
 
+  select count(*) into n from private.dashpie_mcp_project_writes
+  where user_id=owner_id and request_key='v030-project-revoked-01' and status='failed';
+  if n<>1 then raise exception 'revoked-device project failure was not durably recorded'; end if;
+
+  if exists(
+    select 1 from public.projects
+    where user_id=owner_id and name='Revoked device project must not be created'
+  ) then
+    raise exception 'revoked device unexpectedly created a project';
+  end if;
+
   select count(*) into n from public.audit_events
   where user_id=owner_id and actor='mcp'
     and action in ('mcp.project.created','mcp.project.updated');
