@@ -64,10 +64,14 @@ jobs:
           test -s "$encrypted" && test -s "$hmac_file" && test -s "$checksum_file" || {
             echo "Backup artifact is incomplete."; exit 1;
           }
-          (
-            cd "$artifact_dir"
-            sha256sum --check --status dashpie-production-backup.tar.gz.enc.sha256
-          ) || { echo "Backup SHA-256 verification failed."; exit 1; }
+          expected_sha256="$(awk 'NR == 1 { print $1 }' "$checksum_file")"
+          [[ "$expected_sha256" =~ ^[0-9a-fA-F]{64}$ ]] || {
+            echo "Backup SHA-256 sidecar has an invalid format."; exit 1;
+          }
+          actual_sha256="$(sha256sum "$encrypted" | awk '{ print $1 }')"
+          [[ "$actual_sha256" == "$expected_sha256" ]] || {
+            echo "Backup SHA-256 verification failed."; exit 1;
+          }
           python3 scripts/backup_integrity.py verify --input "$encrypted" --hmac-file "$hmac_file" >/dev/null
           echo "SHA-256 and HMAC-SHA256 verification passed."
           openssl enc -d -aes-256-cbc -pbkdf2 -salt -iter 600000 \
