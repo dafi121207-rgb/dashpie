@@ -1,10 +1,6 @@
-name: Configure Supabase OAuth Server for MCP
+name: Configure Supabase OAuth Server for MCP (Manual)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/supabase-oauth-server.yml"
   pull_request:
     branches: [main]
     paths:
@@ -41,14 +37,15 @@ jobs:
           import yaml
           with open(".github/workflows/supabase-oauth-server.yml", encoding="utf-8") as handle:
               workflow = yaml.load(handle, Loader=yaml.BaseLoader)
-          assert workflow["on"]["push"]["branches"] == ["main"]
+          assert set(workflow["on"].keys()) == {"pull_request", "workflow_dispatch"}
+          assert workflow["on"]["pull_request"]["branches"] == ["main"]
           assert workflow["jobs"]["configure"]["if"] == "github.event_name != 'pull_request'"
           assert workflow["jobs"]["configure"]["env"]["SUPABASE_ACCESS_TOKEN"] == "${{ secrets.SUPABASE_ACCESS_TOKEN }}"
           print("OAuth workflow YAML and safety gates are valid.")
           PY
 
   configure:
-    name: Enable OAuth 2.1 and MCP client registration
+    name: Enable OAuth 2.1 and MCP client registration (Manual)
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
