@@ -227,6 +227,64 @@ begin
 end;
 $$;
 
+-- Revoking an OAuth consent blocks the current token immediately. A later
+-- re-consent with a new granted_at does not inherit the old per-client grant.
+reset role;
+update auth.oauth_consents
+set revoked_at = now()
+where user_id = 'b2f7a1e4-2e65-4e72-9e71-202701020301'
+  and client_id = 'b2f7a1e4-2e65-4e72-9e71-202701020302';
+
+set local role authenticated;
+set local request.jwt.claims='{"sub":"b2f7a1e4-2e65-4e72-9e71-202701020301","role":"authenticated","client_id":"b2f7a1e4-2e65-4e72-9e71-202701020302"}';
+
+do $$
+declare
+  denied boolean := false;
+begin
+  if private.is_dashpie_readonly_oauth_client() is distinct from false
+     or private.is_dashpie_write_oauth_client() is distinct from false then
+    raise exception 'revoked OAuth consent retained MCP access';
+  end if;
+  begin
+    perform public.dashpie_mcp_write_task(
+      'task.create',null,0,'{"title":"Revoked grant"}'::jsonb,
+      'v030-revoked-req-0006','mcp-test-device-0001'
+    );
+  exception when insufficient_privilege then denied := true;
+  end;
+  if not denied then raise exception 'revoked OAuth consent unexpectedly wrote a task'; end if;
+end;
+$$;
+
+reset role;
+update auth.oauth_consents
+set granted_at = now() + interval '5 seconds', revoked_at = null
+where user_id = 'b2f7a1e4-2e65-4e72-9e71-202701020301'
+  and client_id = 'b2f7a1e4-2e65-4e72-9e71-202701020302';
+
+set local role authenticated;
+set local request.jwt.claims='{"sub":"b2f7a1e4-2e65-4e72-9e71-202701020301","role":"authenticated","client_id":"b2f7a1e4-2e65-4e72-9e71-202701020302"}';
+
+do $$
+declare
+  denied boolean := false;
+begin
+  if private.is_dashpie_readonly_oauth_client() is distinct from false
+     or private.is_dashpie_write_oauth_client() is distinct from false then
+    raise exception 're-consented OAuth client silently inherited the old MCP grant';
+  end if;
+  begin
+    perform public.dashpie_mcp_write_task(
+      'task.create',null,0,'{"title":"Re-consented stale grant"}'::jsonb,
+      'v030-reconsent-req-0007','mcp-test-device-0001'
+    );
+  exception when insufficient_privilege then denied := true;
+  end;
+  if not denied then raise exception 're-consented client unexpectedly retained the old MCP grant'; end if;
+end;
+$$;
+
 -- The owner can disable access without deleting OAuth consent.
 set local request.jwt.claims='{"sub":"b2f7a1e4-2e65-4e72-9e71-202701020301","role":"authenticated"}';
 set local request.jwt.claim.sub='b2f7a1e4-2e65-4e72-9e71-202701020301';
