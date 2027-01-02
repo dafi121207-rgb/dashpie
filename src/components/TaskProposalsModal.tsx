@@ -37,7 +37,7 @@ export function TaskProposalsModal({
   open: boolean;
   onClose: () => void;
   onLoad: () => Promise<TaskProposal[]>;
-  onDecide: (id: string, decision: 'approve' | 'reject', deviceId: string) => Promise<TaskProposalDecision>;
+  onDecide: (id: string, decision: 'approve' | 'reject', deviceId: string, operation: TaskProposal['operation']) => Promise<TaskProposalDecision>;
   deviceId: string;
 }) {
   const [proposals, setProposals] = useState<TaskProposal[]>([]);
@@ -73,11 +73,11 @@ export function TaskProposalsModal({
     setError(null);
     setNotice(null);
     try {
-      const result = await onDecide(proposal.id, decision, deviceId);
+      const result = await onDecide(proposal.id, decision, deviceId, proposal.operation);
       setConfirming(null);
       const messages: Record<TaskProposalStatus, string> = {
         pending: 'Proposal masih menunggu keputusan.',
-        applied: 'Proposal disetujui dan perubahan task sudah diterapkan.',
+        applied: 'Proposal disetujui dan perubahan sudah diterapkan.',
         rejected: 'Proposal ditolak. Task tidak diubah.',
         expired: 'Proposal sudah kedaluwarsa dan tidak diterapkan.',
         conflict: 'Proposal menjadi konflik karena data target sudah berubah.',
@@ -102,7 +102,7 @@ export function TaskProposalsModal({
       <div ref={dialogRef} className="modal-panel modal-lg device-modal task-proposals-modal" tabIndex={-1}>
         <div className="modal-header">
           <div>
-            <h2 id="task-proposals-title" className="modal-title">MCP TASK PROPOSALS</h2>
+            <h2 id="task-proposals-title" className="modal-title">MCP PROPOSALS</h2>
             <p className="muted-text">Tinjau perubahan task dari aplikasi terotorisasi. Tidak ada perubahan sebelum kamu menyetujuinya.</p>
           </div>
           <div className="proposal-header-actions">
@@ -142,8 +142,11 @@ export function TaskProposalsModal({
               ) : (
                 <div className="proposal-list">
                   {pending.map((proposal) => {
-                    const action = proposal.operation === 'task.create' ? 'Buat task' : 'Perbarui task';
-                    const title = typeof proposal.payload_json.title === 'string' ? proposal.payload_json.title : 'Task tanpa judul';
+                    const isProject = proposal.operation.startsWith('project.');
+                    const isCreate = proposal.operation.endsWith('.create');
+                    const action = isProject ? (isCreate ? 'Buat project' : 'Perbarui project') : (isCreate ? 'Buat task' : 'Perbarui task');
+                    const titleValue = proposal.payload_json[isProject ? 'name' : 'title'];
+                    const title = typeof titleValue === 'string' ? titleValue : (isProject ? 'Project tanpa nama' : 'Task tanpa judul');
                     const confirmation = confirming?.id === proposal.id ? confirming.decision : null;
                     return (
                       <article className="proposal-card" key={proposal.id}>
@@ -164,7 +167,7 @@ export function TaskProposalsModal({
                           ))}
                         </dl>
 
-                        {proposal.operation === 'task.update' && (
+                        {(proposal.operation === 'task.update' || proposal.operation === 'project.update') && (
                           <p className="muted-text mono">Task {proposal.entity_id} · base version {proposal.base_version}</p>
                         )}
                         <p className="muted-text">Dari client <span className="mono">{proposal.oauth_client_id}</span></p>
@@ -206,8 +209,8 @@ export function TaskProposalsModal({
                   {history.map((proposal) => (
                     <article className="proposal-history-row" key={proposal.id}>
                       <div>
-                        <strong>{proposal.operation === 'task.create' ? 'Buat task' : 'Perbarui task'}</strong>
-                        <span className="muted-text">{typeof proposal.payload_json.title === 'string' ? proposal.payload_json.title : proposal.result_entity_id ?? proposal.entity_id ?? proposal.id}</span>
+                        <strong>{proposal.operation === 'task.create' ? 'Buat task' : proposal.operation === 'task.update' ? 'Perbarui task' : proposal.operation === 'project.create' ? 'Buat project' : 'Perbarui project'}</strong>
+                        <span className="muted-text">{typeof proposal.payload_json.title === 'string' ? proposal.payload_json.title : typeof proposal.payload_json.name === 'string' ? proposal.payload_json.name : proposal.result_entity_id ?? proposal.entity_id ?? proposal.id}</span>
                         <span className="muted-text">{formatDate(proposal.created_at)}</span>
                       </div>
                       <span className={proposal.status === 'applied' ? 'pill-badge tone-lime' : proposal.status === 'conflict' || proposal.status === 'failed' ? 'pill-badge tone-orange' : 'pill-badge'}>{statusLabel(proposal.status)}</span>
