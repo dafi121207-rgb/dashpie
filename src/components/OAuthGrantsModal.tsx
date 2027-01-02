@@ -52,7 +52,7 @@ export function OAuthGrantsModal({
       setNotice(null);
       void refresh();
     }
-  }, [open, onLoad]);
+  }, [open, onLoad, onLoadAccess]);
 
 
   const toggleAccess = async (clientId: string, enabled: boolean) => {
