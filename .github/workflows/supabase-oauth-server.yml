@@ -40,7 +40,8 @@ jobs:
           assert set(workflow["on"].keys()) == {"pull_request", "workflow_dispatch"}
           assert workflow["on"]["pull_request"]["branches"] == ["main"]
           assert workflow["jobs"]["configure"]["if"] == "github.event_name != 'pull_request'"
-          assert workflow["jobs"]["configure"]["env"]["SUPABASE_ACCESS_TOKEN"] == "${{ secrets.SUPABASE_ACCESS_TOKEN }}"
+          expected_secret = "$" + "{{" + " secrets.SUPABASE_ACCESS_TOKEN " + "}}"
+          assert workflow["jobs"]["configure"]["env"]["SUPABASE_ACCESS_TOKEN"] == expected_secret
           print("OAuth workflow YAML and safety gates are valid.")
           PY
 
