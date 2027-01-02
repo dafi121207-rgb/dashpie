@@ -1,6 +1,41 @@
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { registerPlugin } from '@capacitor/core';
+import type { WorkspaceSnapshot } from '../domain/types';
+
+interface DashpieWidgetPluginApi {
+  updateWidgetData(options: {
+    data: {
+      openTasks: number;
+      activeProjects: number;
+      nextTaskTitle: string;
+      nextTaskDueDate: string;
+    };
+  }): Promise<void>;
+}
+
+const DashpieWidget = registerPlugin<DashpieWidgetPluginApi>('DashpieWidget');
+
+export async function updateAndroidHomeScreenWidget(snapshot: WorkspaceSnapshot): Promise<void> {
+  if (!isAndroidNativeShell()) return;
+  const upcoming = snapshot.tasks
+    .filter((task) => task.status !== 'Done' && Boolean(task.dueDate))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+
+  try {
+    await DashpieWidget.updateWidgetData({
+      data: {
+        openTasks: snapshot.tasks.filter((task) => task.status !== 'Done').length,
+        activeProjects: snapshot.projects.filter((project) => !project.archived && project.status === 'Active').length,
+        nextTaskTitle: upcoming?.title ?? 'No upcoming deadlines',
+        nextTaskDueDate: upcoming?.dueDate ?? '',
+      },
+    });
+  } catch {
+    // A missing/older native widget implementation must not block the workspace.
+  }
+}
 
 export interface AndroidBackState {
   searchOpen: boolean;
