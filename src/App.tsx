@@ -84,6 +84,26 @@ function WorkspaceApp() {
   }, [snapshot]);
 
   useEffect(() => {
+    if (snapshot) void updateAndroidHomeScreenWidget(snapshot);
+  }, [snapshot]);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | null = null;
+    void getAndroidWidgetLaunchRoute().then((nextRoute) => {
+      if (active && nextRoute) setRoute(nextRoute);
+    });
+    void listenForAndroidWidgetRoute((nextRoute) => setRoute(nextRoute)).then((stop) => {
+      if (!active) stop?.();
+      else unlisten = stop;
+    });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, []);
+
+  useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
     window.addEventListener('online', updateOnline);
     window.addEventListener('offline', updateOnline);
