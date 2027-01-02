@@ -262,6 +262,8 @@ function WorkspaceApp() {
   const loadConflicts = useCallback(() => syncConflictService.listUnresolved(), []);
   const loadDevices = useCallback(() => syncAdapter.listDevices(), []);
   const loadOAuthGrants = useCallback(() => dashpieAuth.listOAuthGrants(), []);
+  const loadMcpClientAccess = useCallback(() => dashpieAuth.listMcpClientAccess(), []);
+  const setMcpClientAccess = useCallback((clientId: string, enabled: boolean) => dashpieAuth.setMcpClientAccess(clientId, enabled), []);
   const revokeOAuthGrant = useCallback((clientId: string) => dashpieAuth.revokeOAuthGrant(clientId), []);
   const loadTaskProposals = useCallback(() => listTaskProposals(), []);
   const decideProposal = useCallback((id: string, decision: 'approve' | 'reject', deviceId: string) => decideTaskProposal(id, decision, deviceId), []);
@@ -526,6 +528,8 @@ function WorkspaceApp() {
             open={oauthGrantsOpen}
             onClose={() => setOAuthGrantsOpen(false)}
             onLoad={loadOAuthGrants}
+            onLoadAccess={loadMcpClientAccess}
+            onSetAccess={setMcpClientAccess}
             onRevoke={revokeOAuthGrant}
           />
           <TaskProposalsModal
