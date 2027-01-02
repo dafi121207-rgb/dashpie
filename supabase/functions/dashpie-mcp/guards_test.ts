@@ -1,7 +1,7 @@
 import {
   extractBearerToken,
-  getOAuthClientId,
   getMcpDeviceId,
+  getOAuthClientId,
   isIsoDate,
   limitText,
 } from "./guards.ts";
@@ -99,6 +99,10 @@ Deno.test("getMcpDeviceId is stable, bounded, and scoped to an OAuth client", as
   const other = await getMcpDeviceId("client-b");
   assertEqual(first, retry, "stable client device id");
   assertEqual(first !== other, true, "different client device ids");
-  assertEqual(first.length <= 128, true, "device id stays within database limit");
+  assertEqual(
+    first.length <= 128,
+    true,
+    "device id stays within database limit",
+  );
   assertEqual(first.startsWith("mcp-"), true, "device id namespace");
 });
